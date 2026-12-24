@@ -17,10 +17,6 @@ const store = {
   set(k, v) { try { localStorage.setItem('cgp.' + k, JSON.stringify(v)); } catch (e) { } }
 };
 const $ = s => document.querySelector(s);
-// 파일마다 지문을 붙여 옛 파일이 남아 있어도 새것을 받고, 실패하면 잠시 뒤 다시 받는다(지문 없는 주소도 번갈아 시도)
-const FP = __FP__, wait = ms => new Promise(r => setTimeout(r, ms));
-const again = async (u, fn, n = 5) => { for (let i = 0; ; i++) try { return await fn(FP[u] && i % 2 === 0 ? `${u}?h=${FP[u]}` : u); } catch (e) { if (i >= n - 1) throw e; await wait([250, 800, 2000, 4000][i] || 5000); } };
-const getJ = u => again(u, v => fetch(v).then(r => { if (!r.ok) throw 0; return r.json(); }));
 const canvas2 = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const texFrom = (c, o = {}) => { const t = new THREE.CanvasTexture(c); t.colorSpace = o.data ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 4; if (o.rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(o.rep, o.repY || o.rep); } return t; };
 

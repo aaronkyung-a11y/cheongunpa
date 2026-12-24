@@ -10,7 +10,7 @@ function frame(dt, skip) {
   BLOB.tick(!Q.shadows && CAM.mode === 'play'); u.time.value += dt; IMP.tick(dt, u); skip || post.render();
 }
 function loop(t) {
-  requestAnimationFrame(loop); const raw = (t - lastT) / 1000; lastT = t; if (raw <= 0 || document.hidden) return; const dt = Math.min(raw, .05); frame(dt);
+  requestAnimationFrame(loop); if (!BULK.ok && t - lastT < 45) return; const raw = (t - lastT) / 1000; lastT = t; if (raw <= 0 || document.hidden) return; const dt = Math.min(raw, .05); frame(dt);
   // 느린 기기에서는 해상도부터 조금씩 낮추고, 그래도 느리면 한 단계 내린다. 내려도 그대로면 기기가 정한 속도이므로 되돌린다.
   if (!paused && Q.auto !== 0 && CAM.mode === 'play') { fT += raw; fN++; if (fT > 2.2) { const fps = fN / fT; fT = fN = 0; tune(fps); } } else fT = fN = 0;
 }
@@ -21,7 +21,12 @@ function tune(fps) {
   if (fps < 41) { if (++T.slow < 2) return; T.slow = 0; const p = { fps, res: Q.res, level: Q.level }; if (Q.res > .82) Q.res = Math.max(.8, Q.res - (fps < 28 ? .2 : .1)); else if (Q.level > 0) { Q.level--; Q.res = 1; } else return; T.prev = p; applyQuality(); store.set('qa', { l: Q.level, r: Q.res }); } else T.slow = 0;
 }
 applyQuality(); setupUI(); MENU.enter(); UI.scr('title'); window.__cgp = 1; frame(.016); $('#load').classList.add('off');
-// 첫 화면을 보는 동안 어느 전투에나 나오는 것들을 조용히 받아 둔다
-function prefetch() { const c = navigator.connection; if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return; const L = []; for (const k of ['offA', 'offB', 'offC']) L.push(`m/${k}.json`, `m/h_${k}.json`, `m/${k}.webp`, `m/${k}_n.webp`, `m/${k}_m.webp`, `m/h_${k}.webp`, `m/h_${k}_n.webp`, `m/h_${k}_m.webp`); L.push('m/horse.json', 'm/horse.webp', 'm/horse_n.webp', 'm/horse_m.webp', 'm/prop.json', 'b/flora.webp', 'b/mount.webp'); (async () => { for (const u of L) { if (CAM.mode === 'play' || CAM.mode === 'load') await new Promise(r => setTimeout(r, 4000)); try { await (await fetch(FP[u] ? `${u}?h=${FP[u]}` : u, { priority: 'low' })).arrayBuffer(); } catch (e) { return; } } })(); }
-if (!window.__TEST) setTimeout(prefetch, 3500);
+// 첫 화면: 다 받을 때까지 '눌러서 시작' 대신 얼마나 받았는지 보여 준다
+function boot() {
+  const T = $('#tap'), s = T.children[0], d = $('#dl'), go = $('#dlgo'), mb = b => (b / 1048576).toFixed(b < 1e7 ? 1 : 0); let at = 0, tm = 0;
+  const run = () => { T.classList.add('wait'); s.textContent = '장수들을 부르는 중'; d.style.display = ''; go.style.display = 'none'; at = performance.now(); clearInterval(tm); tm = setInterval(() => { if (performance.now() - at > 25000) go.style.display = ''; }, 1000); Promise.race([Promise.all([loadModel(HEROES[MENU.hero].model), SOL.load()]), wait(8000)]).then(() => BULK.run((g, all, first) => { at = performance.now(); go.style.display = 'none'; const k = g / all; s.textContent = `장수들을 부르는 중 ${Math.floor(k * 100)}%`; d.children[0].style.transform = `scaleX(${k})`; d.children[1].textContent = `${mb(g)} / ${mb(all)} MB · ${first > all * .5 ? '바뀐 것만 새로 받습니다' : '처음 한 번만 받습니다'}`; })).then(ok => { clearInterval(tm); if (ok) return done(); T.classList.remove('wait'); s.textContent = '눌러서 다시 받기'; d.children[1].textContent = '인터넷이 끊겨 다 받지 못했습니다'; go.style.display = ''; }); };
+  const done = () => { BULK.ok = true; clearInterval(tm); T.classList.remove('wait'); s.textContent = '눌러서 시작'; d.style.display = go.style.display = 'none'; if (!this_.r) { this_.r = 1; BULK.rest(() => CAM.mode === 'play' || CAM.mode === 'load'); } }, this_ = {};
+  BULK.again = run; go.onclick = e => { e.stopPropagation(); done(); }; run();
+}
+if (window.__TEST && !window.__BULK) BULK.ok = true; else boot();
 if (!window.__TEST) requestAnimationFrame(t => { lastT = t; loop(t); });
