@@ -2,6 +2,7 @@
 let lastT = 0, slowN = 0, fT = 0, fN = 0;
 function frame(dt, skip) {
   if (UI.flat || CAM.mode === 'load') return;
+  U.fc.value = damp(U.fc.value, CAM.mode === 'menu' ? .62 : CAM.cin || G.cine ? .68 : .3, 6, dt || .016); // 얼굴을 비추는 빛
   if (CAM.mode === 'play' && G.P) { readInput(); if (!paused) { G.update(dt); camTick(dt); UI.frame(dt); } skyTick(paused ? 0 : dt); } else if (CAM.mode === 'menu') { MENU.tick(dt); skyTick(dt); }
   const f = CAM.mode === 'play' && G.P ? G.P.pos : _c.set(0, 0, 0), u = post.u; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   const cy = CAM.mode === 'play' ? CAM.yaw : PI, R = CAM.mode === 'play' ? 21 : 13, F = CAM.mode === 'play' && !(G.cine) ? 7 : -3; const tx = Math.round((f.x + Math.sin(cy) * F) * 8) / 8, tz = Math.round((f.z + Math.cos(cy) * F) * 8) / 8; sun.target.position.set(tx, 0, tz); sun.position.set(tx, 0, tz).addScaledVector(W.sv, 45); const sc = sun.shadow.camera; if (sc.right !== R) { sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.updateProjectionMatrix(); } U.sunV.value.copy(W.sv).transformDirection(camera.matrixWorldInverse); skyM.position.copy(camera.position);

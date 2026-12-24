@@ -14,7 +14,7 @@ scene.add(sun, sun.target, hemi);
 // 카메라를 따라다니는 약한 보조광(얼굴이 어둠에 묻히지 않게)
 const fill = new THREE.DirectionalLight(0xbfd0ff, .35); camera.add(fill, fill.target); fill.position.set(.6, 1.1, 1); fill.target.position.set(0, 0, -6);
 const gradTex = (() => { const d = new Uint8Array([70, 78, 200, 255, 255].flatMap(v => [v, v, v, 255])); const t = new THREE.DataTexture(d, 5, 1); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
-const U = { rimK: { value: 1.6 }, sunV: { value: new V3() }, rim: { value: C('#ffd9a0') }, time: { value: 0 }, wind: { value: .6 }, nz: { value: noiseTex }, snow: { value: 0 }, wet: { value: 0 }, eye: { value: new THREE.Vector4() } };
+const U = { rimK: { value: 1.6 }, sunV: { value: new V3() }, rim: { value: C('#ffd9a0') }, time: { value: 0 }, wind: { value: .6 }, nz: { value: noiseTex }, snow: { value: 0 }, wet: { value: 0 }, eye: { value: new THREE.Vector4() }, fc: { value: .14 } };
 // 카메라와 장수 사이를 가린 울타리·막사·나무는 동그랗게 비워 장수가 보이게 한다
 const CUT = `if(uEye.w>0.&&vWp.y>.32){vec3 d_=uEye.xyz-cameraPosition,r_=vWp-cameraPosition;float L_=length(d_);d_/=L_;float t_=dot(r_,d_),k_=t_/L_;if(k_<uEye.w){vec3 e_=r_-d_*t_;e_.y*=1.25;float q_=min(length(e_)/(2.5*max(k_,.12)),length(r_)*.27);if(q_<1.&&(q_<.86||fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>(q_-.86)/.14))discard;}}
 `;
