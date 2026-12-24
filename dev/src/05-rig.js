@@ -1,24 +1,32 @@
 // ───────────────────────── 05. 자세 풀이(역운동학)·망토·머리채 ─────────────────────────
 // 자세 값: 몸 중심 이동, 비틀림, 무기가 가리키는 방향, 손 위치, 두 발 위치
-const PKEYS = 'hx hy hz spin pit tw ln rl hw hp wy wp gx gy gz lm ly lp lx lv lz flx fly flz flp frx fry frz frp yy'.split(' ');
+const PKEYS = 'hx hy hz spin pit tw ln rl hw hp wy wp gx gy gz lm ly lp lx lv lz flx fly flz flp frx fry frz frp yy sl'.split(' ');
 const K = Object.fromEntries(PKEYS.map((k, i) => [k, i])), NP = PKEYS.length;
 const mkPose = (o, base) => { const P = base ? base.slice() : new Float32Array(NP); for (const k in o) if (k in K) P[K[k]] = o[k]; return P; };
 const STY = {
-  pole: { idle: { hy: -.07, tw: -22, ln: 6, wy: -14, wp: 24, gx: -.2, gy: -.2, gz: .06, lm: 1, flx: .13, flz: .2, frx: -.16, frz: -.2, hw: 8 }, auto(a, p) { return [-.1 + .3 * Math.sin(a), -.13 + .24 * Math.sin(p), .12 + .25 * Math.cos(a)]; }, lm: 1 },
-  sword: { idle: { hy: -.08, tw: -28, ln: 7, wy: -120, wp: -28, gx: -.36, gy: -.3, gz: .0, lm: 0, lx: .26, lv: -.16, lz: .3, flx: .14, flz: .22, frx: -.17, frz: -.2, hw: 12 }, auto(a, p) { return [-.15 + .36 * Math.sin(a), -.06 + .3 * Math.sin(p), .13 + .32 * Math.cos(a)]; }, lm: 0 },
+  pole: { idle: { hy: -.11, tw: -30, ln: 8, wy: 20, wp: 15, gx: -.3, gy: -.2, gz: .06, lm: 1, sl: .44, flx: .13, flz: .27, frx: -.2, frz: -.24, frp: 6, hw: 10 }, auto(a, p) { return [-.1 + .3 * Math.sin(a), -.13 + .24 * Math.sin(p), .12 + .25 * Math.cos(a)]; }, lm: 1 },
+  sword: { idle: { hy: -.1, tw: -26, ln: 8, wy: -14, wp: 38, gx: -.24, gy: -.26, gz: .22, lm: 0, lx: .22, lv: -.14, lz: .24, flx: .14, flz: .26, frx: -.19, frz: -.22, frp: 6, hw: 10 }, auto(a, p) { return [-.15 + .36 * Math.sin(a), -.06 + .3 * Math.sin(p), .13 + .32 * Math.cos(a)]; }, lm: 0 },
   dual: { idle: { hy: -.08, tw: -12, ln: 9, wy: -30, wp: 34, gx: -.3, gy: -.22, gz: .2, lm: 2, ly: 34, lp: 12, lx: .28, lv: -.24, lz: .26, flx: .13, flz: .18, frx: -.15, frz: -.2 }, auto(a, p) { return [-.14 + .36 * Math.sin(a), -.06 + .3 * Math.sin(p), .13 + .32 * Math.cos(a)]; }, lm: 2 },
   fan: { idle: { hy: -.02, tw: -10, ln: 0, wy: 16, wp: 62, gx: -.13, gy: -.12, gz: .24, lm: 0, lx: .2, lv: -.34, lz: -.12, flx: .1, flz: .07, frx: -.12, frz: -.08 }, auto(a, p) { return [-.12 + .34 * Math.sin(a), -.04 + .34 * Math.sin(p), .13 + .3 * Math.cos(a)]; }, lm: 0 }
 };
 for (const k in STY) STY[k].P = mkPose(STY[k].idle);
 
-// 달리기: 무기를 뒤로 흘리고 몸을 기울인다
+// 달리기: 무기를 뒤로 흘리고 몸을 기울인다. 발은 딛는 동안 뒤로 밀리고, 뜬 동안 접혀서 앞으로 온다.
+const GAIT = s => { const k = smooth(.25, .95, s); return { S: lerp(.6, .36, k), F: lerp(.24, .4, k), B: lerp(.3, .56, k), H: lerp(.09, .3, k) }; };
+const gaitW = v => { const s = clamp(v / 8.6), g = GAIT(s); return clamp(TAU * g.S * v / (g.F + g.B), 4.2, 15.4); }; // 속도에 맞는 걸음 빠르기
 function runPose(out, sty, ph, sp, t) {
-  const S = STY[sty], s = clamp(sp), A = .44 * s, H = .2 * s, sn = Math.sin(ph), cs = Math.cos(ph), P = out; P.set(S.P);
-  const leg = (f, x, kx, ky, kz, kp) => { const c = Math.cos(f), n = Math.sin(f); P[kx] = x * .62; P[kz] = c * A - .03; P[ky] = Math.max(0, n) * H + Math.max(0, -c) * .05 * s; P[kp] = n > 0 ? 38 * s * Math.max(0, -c) + 14 : -c * 12; if (n > 0 && c > 0) P[kp] = -16 * s; };
+  const S = STY[sty], s = clamp(sp), k = smooth(.25, .95, s), g = GAIT(s), q = smooth(0, .22, s), P = out; P.set(S.P);
+  const leg = (f, x, kx, ky, kz, kp) => {
+    const u = (f / TAU % 1 + 1) % 1; let z, y = 0, p;
+    if (u < g.S) { const v = u / g.S; z = lerp(g.F, -g.B, v); const o = smooth(.55, 1, v); p = lerp(-10 * (1 - smooth(0, .22, v)), 40 * k + 22, o); y = o * lerp(.03, .07, k); }
+    else { const v = (u - g.S) / (1 - g.S), e = v * v * (3 - 2 * v); z = lerp(-g.B, g.F, e); y = lerp(.07 * k + .03, 0, v) + g.H * Math.pow(Math.sin(PI * Math.pow(v, .72)), 1.15); p = lerp(40 * k + 22, -14, smooth(0, .8, v)) + 26 * k * Math.sin(PI * clamp(v * 1.6)); }
+    P[kx] = lerp(P[kx], x * lerp(.9, .62, k), q); P[kz] = lerp(P[kz], z, q); P[ky] = y * q; P[kp] = lerp(P[kp], p, q);
+  };
   leg(ph, .11, K.flx, K.fly, K.flz, K.flp); leg(ph + PI, -.11, K.frx, K.fry, K.frz, K.frp);
-  P[K.hy] = -.085 * s + Math.abs(cs) * .035 * s; P[K.ln] = lerp(S.idle.ln, 19, s); P[K.tw] = cs * 11 - 4; P[K.hp] = -6 * s; P[K.rl] = 0;
-  if (sty === 'pole') { P[K.wy] = -152 + sn * 3; P[K.wp] = -9 + cs * 3; P[K.gx] = -.31; P[K.gy] = -.3 + Math.abs(sn) * .02; P[K.gz] = .02 + sn * .06; P[K.lm] = 0; P[K.lx] = .27; P[K.lv] = -.24 + Math.abs(sn) * .06; P[K.lz] = .1 - sn * .26; }
-  else if (sty === 'sword') { P[K.wy] = -160; P[K.wp] = -4; P[K.gx] = -.34; P[K.gy] = -.28; P[K.gz] = -.02 + sn * .1; P[K.lx] = .25; P[K.lv] = -.2; P[K.lz] = .12 - sn * .26; }
+  const sn = Math.cos(ph - .5), cs = Math.sin(ph - .5), bob = Math.cos((ph - TAU * g.S * .5) * 2);
+  P[K.hy] = lerp(S.idle.hy, -.075 - .02 * k - bob * lerp(.014, .034, k), q); P[K.ln] = lerp(S.idle.ln, 6 + 15 * k, q); P[K.tw] = lerp(S.idle.tw, -sn * (7 + 9 * k) - 4, q); P[K.hp] = -7 * k; P[K.rl] = cs * 1.6 * q; P[K.hx] = -cs * .012 * q; P[K.sl] = 0; P[K.hw] = lerp(S.idle.hw || 0, 0, q);
+  if (sty === 'pole') { P[K.wy] = -158 + sn * 3; P[K.wp] = -13 + cs * 3; P[K.gx] = -.35; P[K.gy] = -.28 + Math.abs(sn) * .02; P[K.gz] = .02 + sn * .06; P[K.lm] = 0; P[K.lx] = .27; P[K.lv] = -.24 + Math.abs(sn) * .06; P[K.lz] = .1 - sn * .26; }
+  else if (sty === 'sword') { P[K.wy] = -164; P[K.wp] = -16; P[K.gx] = -.36; P[K.gy] = -.27; P[K.gz] = -.02 + sn * .1; P[K.lx] = .25; P[K.lv] = -.2; P[K.lz] = .12 - sn * .26; }
   else if (sty === 'dual') { P[K.wy] = -162; P[K.wp] = -14; P[K.gx] = -.34; P[K.gy] = -.24; P[K.gz] = -.12 + sn * .12; P[K.ly] = 162; P[K.lp] = -14; P[K.lx] = .34; P[K.lv] = -.24; P[K.lz] = -.12 - sn * .12; }
   else { P[K.wy] = 30; P[K.wp] = 48; P[K.gz] = .24 + sn * .05; P[K.lx] = .26; P[K.lv] = -.3; P[K.lz] = -.1 - sn * .14; P[K.ln] = 11 * s; }
   return P;
@@ -40,7 +48,7 @@ class Rig {
   constructor(L, opt = {}) {
     const hi = this.hi = L.model && MD[L.model] && MD[L.model].ok ? MD[L.model] : null; this.L = L; this.sty = L.style; this.fo = [new V3(), new V3()]; this.gs = [1, 1];
     const b = new Builder(); if (hi) { b.chains = []; L.xc && L.xc(b.chains, hi.d); } else dress(b, L); this.d = hi ? hi.d : { ...DIM0, sx: SW }; this.w = WEAPONS[L.wp](b, BN.wpR, { trim: L.wtrim || L.armor.trim, pole: L.pole }); if (L.wp2) WEAPONS[L.wp2](b, BN.wpL, { trim: L.wtrim || L.armor.trim, pole: L.pole });
-    this.B = []; const inv = []; for (let i = 0; i < NB; i++) { this.B.push(new THREE.Bone()); inv.push(hi && i < 17 ? hi.inv[i] : new M4().makeTranslation((i >= 5 && i <= 10) || i === 17 || i === 18 ? -Math.sign(J[i][0]) * SW : -J[i][0], -J[i][1], -J[i][2])); }
+    this.B = []; const inv = []; for (let i = 0; i < NB; i++) { this.B.push(new THREE.Bone()); inv.push(hi && i < hi.inv.length ? hi.inv[i] : new M4().makeTranslation((i >= 5 && i <= 10) || i === 17 || i === 18 ? -Math.sign(J[i][0]) * SW : -J[i][0], -J[i][1], -J[i][2])); }
     this.chains = b.chains.map(c => {
       const i0 = this.B.length, pts = c.pts.map(p => new V3(...p)), n = pts.length - 1; for (let i = 0; i < n; i++) { this.B.push(new THREE.Bone()); inv.push(new M4().makeTranslation(-pts[i].x, -pts[i].y, -pts[i].z)); }
       const W = (x, y, z) => { let best = 9, bi = 0, bt = 0; for (let i = 0; i < n; i++) { const p = pts[i], q = pts[i + 1], dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, t = clamp(((x - p.x) * dx + (y - p.y) * dy + (z - p.z) * dz) / (dx * dx + dy * dy + dz * dz)), D = hyp(x - p.x - dx * t, y - p.y - dy * t, z - p.z - dz * t); if (D < best - 1e-4) { best = D; bi = i; bt = t; } } const o = bt < .5 ? bi - 1 : bi + 1, w = Math.abs(bt - .5) * .98; return o < 0 || o >= n ? [[i0 + bi, 1]] : [[i0 + bi, 1 - w], [i0 + o, w]]; };
@@ -50,7 +58,7 @@ class Rig {
     });
     this.sk = new THREE.Skeleton(this.B, inv); this.geo = b.build(); this.group = new THREE.Group(); this.mats = [];
     const mk = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.bindMode = 'detached'; m.bind(this.sk, new M4()); m.frustumCulled = false; m.matrixAutoUpdate = false; return m; };
-    if (hi) { const mt = hiMat({ map: hi.c, normalMap: hi.n, metalnessMap: hi.r, roughnessMap: hi.r, normalScale: new THREE.Vector2(1.1, 1.1), envMapIntensity: opt.lit || 1.25 }, { tint: L.dye }), mw = hiMat({ vertexColors: true, side: THREE.DoubleSide }, { vm: 1 }); for (const [g, m] of [[hi.geo, mt], [this.geo, mw]]) { const x = mk(g, m); x.castShadow = x.receiveShadow = true; this.group.add(x); this.mats.push(m); } this.flash = mt.userData.flash; this.glow = mt.userData.glow; mw.userData.flash = this.flash; this.wglow = mw.userData.glow; }
+    if (hi) { const mt = hiMat({ side: hi.d.sl ? THREE.DoubleSide : THREE.FrontSide, map: hi.c, normalMap: hi.n, metalnessMap: hi.r, roughnessMap: hi.r, normalScale: new THREE.Vector2(1.1, 1.1), envMapIntensity: opt.lit || 1.25 }, { tint: L.dye }), mw = hiMat({ vertexColors: true, side: THREE.DoubleSide }, { vm: 1 }); for (const [g, m] of [[hi.geo, mt], [this.geo, mw]]) { const x = mk(g, m); x.castShadow = x.receiveShadow = true; this.group.add(x); this.mats.push(m); } this.flash = mt.userData.flash; this.glow = mt.userData.glow; mw.userData.flash = this.flash; this.wglow = mw.userData.glow; }
     else { this.map = atlas(L.face); this.mat = toonMat({ map: this.map, defines: { USE_METAL: '' }, side: THREE.FrontSide, key: 'sk' }); this.mats.push(this.mat); this.flash = this.mat.userData.flash = { value: 0 }; this.glow = this.mat.userData.glow = { value: C('#000') }; this.mesh = mk(this.geo, this.mat); this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.group.add(this.mesh); }
     this.cape = L.cape ? new Cape(L, this) : null; if (this.cape) this.group.add(this.cape.mesh);
     this.P = STY[this.sty].P.slice(); this.q = Array.from({ length: NB }, () => new Quat()); this.t = Array.from({ length: NB }, () => new V3()); this.M = new M4(); this.pos = new V3(); this.yaw = 0; this.h = L.h || 1; this.edge = new V3(1, 0, 0); this.edgeL = new V3(-1, 0, 0); this.lastD = new V3(0, 1, 0); this.lastDL = new V3(0, 1, 0); this.slide = .45; this.ls = 0; this.dead = false;
@@ -60,9 +68,16 @@ class Rig {
   core(P, c, qc, g, d) {
     const ln = P[K.ln] * D2R, rl = P[K.rl] * D2R, tw = P[K.tw] * D2R; _q.setFromEuler(_e.set(ln * .4, 0, rl * .5)); const D_ = this.d; c.set(0, D_.sp, 0).applyQuaternion(_q); c.x += P[K.hx]; c.y += D_.hy + P[K.hy]; c.z += P[K.hz];
     _q.setFromEuler(_e.set(ln * .8, 0, rl * .8)); c.add(_x.set(0, D_.ch, 0).applyQuaternion(_q)); if (qc) { qc.setFromEuler(_e.set(ln, 0, rl)); qc.multiply(_q2.setFromAxisAngle(UP, tw)); }
-    g.set(P[K.gx], P[K.gy], P[K.gz]).add(c); const wy = P[K.wy] * D2R, wp = P[K.wp] * D2R; d.set(Math.sin(wy) * Math.cos(wp), Math.sin(wp), Math.cos(wy) * Math.cos(wp));
+    g.set(P[K.gx], P[K.gy], P[K.gz]).add(c); const wy = P[K.wy] * D2R, wp = P[K.wp] * D2R; d.set(Math.sin(wy) * Math.cos(wp), Math.sin(wp), Math.cos(wy) * Math.cos(wp)); if (this.sty === 'pole') this.clear(P, c, g, d);
   }
-  rootM(P, M, pos, yaw) { _q.setFromAxisAngle(UP, yaw + P[K.spin] * D2R); if (P[K.pit]) { _q2.setFromAxisAngle(_x.set(1, 0, 0), P[K.pit] * D2R); _q.multiply(_q2); _a.set(0, 1, 0).applyQuaternion(_q).multiplyScalar(-this.h); _b.set(pos.x + _a.x, pos.y + P[K.yy] + this.h + _a.y, pos.z + _a.z); } else _b.set(pos.x, pos.y + P[K.yy], pos.z); return M.compose(_b, _q, _c.set(this.h, this.h, this.h)); }
+  clear(P, c, g, d) {
+    const Z = this.d, h = hyp(d.x, d.z), y0 = Z.hy + P[K.hy] - .16, y1 = c.y + Z.sy + .02, bt = this.w.butt || -.85; if (h < .16) return; const ux = d.x / h, uz = d.z / h; let s = 0;
+    const cx = y => lerp(P[K.hx], c.x, clamp((y - y0) / (c.y - y0))), cz = y => lerp(P[K.hz], c.z, clamp((y - y0) / (c.y - y0)));
+    for (let i = 0; i < 2; i++) { const y = g.y + d.y * s; s = clamp(((cx(y) - g.x) * ux + (cz(y) - g.z) * uz) / h, bt, 1.6); }
+    const y = g.y + d.y * s, w = smooth(y0 - .14, y0 + .04, y) * smooth(y1 + .12, y1 - .06, y) * smooth(bt - .02, bt + .14, s); if (w <= 0) return;
+    let nx = -uz, nz = ux, o = (g.x - cx(y)) * nx + (g.z - cz(y)) * nz; const sg = Math.abs(o) > .06 ? Math.sign(o) : (nx * -.5 + nz * .87 >= 0 ? 1 : -1), R = hyp((Z.sx * .78 + .02) * nx, .185 * nz) + .035; o *= sg; if (o < R) { const q = (R - o) * w * sg; g.x += nx * q; g.z += nz * q; }
+  }
+  rootM(P, M, pos, yaw) { _q.setFromAxisAngle(UP, yaw + P[K.spin] * D2R); if (P[K.pit]) { _q2.setFromAxisAngle(_x.set(1, 0, 0), P[K.pit] * D2R); _q.multiply(_q2); _a.set(0, 1, 0).applyQuaternion(_q).multiplyScalar(-this.h); _b.set(pos.x + _a.x, pos.y + P[K.yy] * (P[K.yy] < 0 ? this.h / 1.07 : 1) + this.h + _a.y, pos.z + _a.z); } else _b.set(pos.x, pos.y + P[K.yy], pos.z); return M.compose(_b, _q, _c.set(this.h, this.h, this.h)); }
   solve(dt) {
     const P = this.P, q = this.q, t = this.t, B = BN, ln = P[K.ln] * D2R, rl = P[K.rl] * D2R, tw = P[K.tw] * D2R, M = this.rootM(P, this.M, this.pos, this.yaw);
     const eq = (Q, x, y, z, yw) => { Q.setFromEuler(_e.set(x, y, z)); if (yw) Q.multiply(_q2.setFromAxisAngle(UP, yw)); };
@@ -89,15 +104,40 @@ class Rig {
     if (this.L.wp2) { const ly = P[K.ly] * D2R, lp = P[K.lp] * D2R; D2.set(Math.sin(ly) * Math.cos(lp), Math.sin(lp), Math.cos(ly) * Math.cos(lp)); eg(D2, this.lastDL, this.edgeL, 1); wq(q[20], D2, this.edgeL); t[20].copy(T2); }
     else if (lm > .01) { // 왼손은 자루 위에서 닿는 자리를 찾아 미끄러진다
       _a.set(Z.sx, Z.sy, Z.sz).applyQuaternion(q[2]).add(t[2]); let best = 9, bs = .45; for (let i = 0; i < 15; i++) { const s = -.62 + i * .1; if (Math.abs(s) < .19) continue; const e = hyp(G.x + D.x * s - _a.x, G.y + D.y * s - _a.y, G.z + D.z * s - _a.z), c = Math.max(0, e - .5) * 6 + Math.abs(e - .4) + Math.abs(s - this.slide) * .55 + (s < 0 ? .1 : 0); if (c < best) { best = c; bs = s; } }
-      this.slide = damp(this.slide, bs, 20, dt); T2.lerp(_b.copy(G).addScaledVector(D, this.slide), clamp(lm));
+      if (Math.abs(P[K.sl]) > .2) bs = P[K.sl]; this.slide = damp(this.slide, bs, 24, dt); T2.lerp(_b.copy(G).addScaledVector(D, this.slide), clamp(lm));
     }
     arm(1, T2, B.uaL, B.faL, B.haL, B.pdL, this.L.wp2 ? D2 : D, this.L.wp2 ? 1 : clamp(lm));
+    if (this.hi && Z.sl) { if (Z.sl & 1) this.sleeve(1, B.faL, B.haL, B.pdL, M, dt); if (Z.sl & 2) this.sleeve(-1, B.faR, B.haR, B.pdR, M, dt); }
     // 다리
-    const leg = (s, x, y, z, p, u, l, f) => { S.set(Z.lx * s, Z.ly, 0).applyQuaternion(q[0]).add(t[0]); H.set(x, y + Z.an, z); pole.set(s * .22, .05, 1).applyQuaternion(_q.setFromAxisAngle(UP, tw * .2)); ik2(S, H, Z.th, Z.sh, pole, 1, t[l], q[u], q[l], t[f]); t[u].copy(S); q[f].setFromEuler(_e.set(p * D2R, s * .2 + tw * .15, 0, 'YXZ')); _e.order = 'XYZ'; };
+    this.plant(P, M, dt); const FT = this.ft;
+    const leg = (s, x, y, z, p, u, l, f) => { const q0_ = FT[s > 0 ? 0 : 1]; x += q0_.x; y += q0_.y; z += q0_.z; S.set(Z.lx * s, Z.ly, 0).applyQuaternion(q[0]).add(t[0]); H.set(x, y + Z.an, z); pole.set(s * .22, .05, 1).applyQuaternion(_q.setFromAxisAngle(UP, tw * .2)); ik2(S, H, Z.th, Z.sh, pole, 1, t[l], q[u], q[l], t[f]); t[u].copy(S); q[f].setFromEuler(_e.set(p * D2R, s * .2 + tw * .15, 0, 'YXZ')); _e.order = 'XYZ'; };
     leg(1, P[K.flx], P[K.fly], P[K.flz], P[K.flp], B.thL, B.shL, B.ftL); leg(-1, P[K.frx], P[K.fry], P[K.frz], P[K.frp], B.thR, B.shR, B.ftR);
     for (let i = 0; i < NB; i++)this.B[i].matrixWorld.compose(t[i], q[i], this.hideW > 0 && i >= 19 ? _z0 : _one).premultiply(M);
     const w = this.w; this.tip.copy(G).addScaledVector(D, w.tip).applyMatrix4(M); this.mid.copy(G).addScaledVector(D, w.mid).applyMatrix4(M); if (this.L.wp2) { this.tipL.copy(T2).addScaledVector(D2, w.tip).applyMatrix4(M); this.midL.copy(T2).addScaledVector(D2, w.mid).applyMatrix4(M); }
     this.sim(Math.min(dt, .033)); this.cape && this.cape.step(Math.min(dt, .033));
+  }
+  // 발 딛기: 땅을 디딘 발은 그 자리에 남고, 몸이 멀어지면 한 발씩 옮겨 딛는다(발이 미끄러지지 않게)
+  plant(P, M, dt) {
+    const F = this.ft || (this.ft = [0, 1].map(() => ({ x: 0, y: 0, z: 0, wx: 0, wz: 0, ox: 0, oz: 0, s: -1, on: 0 }))), e = M.elements, sp = this._sp ?? P[K.spin], w = Math.abs(P[K.spin] - sp) / Math.max(dt, .004); this._sp = P[K.spin];
+    const free = !this.lock || P[K.pit] || Math.abs(P[K.yy]) > .03 || w > 150 && w < 1e4; let k = -1;
+    for (let i = 0; i < 2; i++) {
+      const f = F[i], a = i ? K.frx : K.flx, x = P[a], y = P[a + 1], z = P[a + 2], dx = e[0] * x + e[8] * z + e[12], dz = e[2] * x + e[10] * z + e[14]; f.dx = dx; f.dz = dz; f.lift = 0; f.free = free || y > .03;
+      if (!f.on || hyp(f.wx - dx, f.wz - dz) > 2.4) { f.on = 1; f.wx = dx; f.wz = dz; f.ox = f.oz = 0; f.s = -1; }
+      if (f.free) { if (!f.was) { f.ox = f.wx - dx; f.oz = f.wz - dz; f.was = 1; f.s = -1; } const q = Math.exp(-dt * 15); f.ox *= q; f.oz *= q; f.wx = dx + f.ox; f.wz = dz + f.oz; }
+      else { f.was = 0; f.er = hyp(f.wx - dx, f.wz - dz); }
+    }
+    for (let i = 0; i < 2; i++) { const f = F[i], g = F[1 - i]; if (f.free) continue;
+      if (f.s < 0 && f.er > (g.s >= 0 || g.free ? .5 : .13) && (g.free || g.s >= 0 || f.er >= (g.er || 0))) { f.s = 0; f.sx = f.wx; f.sz = f.wz; f.sd = clamp(.1 + f.er * .1, .11, .2); }
+      if (f.s >= 0) { f.s += dt / f.sd; const u = clamp(f.s), q = u * u * (3 - 2 * u); f.wx = lerp(f.sx, f.dx, q); f.wz = lerp(f.sz, f.dz, q); f.lift = Math.sin(PI * u) * Math.min(.12, .03 + f.er * .12); if (f.s >= 1) { f.s = -1; f.wx = f.dx; f.wz = f.dz; } } }
+    const h2 = this.h * this.h; for (let i = 0; i < 2; i++) { const f = F[i], ax = f.wx - f.dx, az = f.wz - f.dz; f.x = (ax * e[0] + az * e[2]) / h2; f.z = (ax * e[8] + az * e[10]) / h2; f.y = f.lift; }
+  }
+  // 넓은 소매: 팔뚝에 매달린 추처럼 늘어져 흔들린다
+  sleeve(s, f, h, b, M, dt) {
+    const S = this.slv || (this.slv = {}), o = S[s] || (S[s] = { p: new V3(), v: new V3(), ph: null }), t = this.t, q = this.q, pv = _g7.copy(t[f]).lerp(t[h], .35), dx = t[h].x - t[f].x, dz = t[h].z - t[f].z, m = hyp(dx, dz); dt = Math.min(dt, .033);
+    const ph = m > .05 ? Math.atan2(dx, dz) : o.ph ?? s * PI / 2; o.ph = o.ph == null ? ph : dampA(o.ph, ph, 16, dt);
+    const L = .4 * this.h, w = _g8.copy(pv).applyMatrix4(M); if (o.ph0 == null || o.p.distanceToSquared(w) > 4) { o.p.copy(w); o.p.y -= L; o.v.set(0, 0, 0); o.ph0 = 1; }
+    if (dt > 0) { const ox = o.p.x, oy = o.p.y, oz = o.p.z; o.v.multiplyScalar(Math.exp(-dt * 5)); o.v.y -= 16 * dt; o.v.x += U.wind.value * .5 * dt * Math.sin(U.time.value * 2.3 + s); o.p.addScaledVector(o.v, dt); _g9.subVectors(o.p, w).normalize(); if (_g9.y > -.86) { const m = hyp(_g9.x, _g9.z) || 1; _g9.set(_g9.x / m * .51, -.86, _g9.z / m * .51); } o.p.copy(w).addScaledVector(_g9, L); o.v.set((o.p.x - ox) / dt, (o.p.y - oy) / dt, (o.p.z - oz) / dt); const k = o.v.length(); if (k > 9) o.v.multiplyScalar(9 / k); }
+    _g9.subVectors(w, o.p).normalize(); M.decompose(_a, _q, _b); _g9.applyQuaternion(_q.invert()); q[b].setFromUnitVectors(UP, _g9).multiply(_q2.setFromAxisAngle(UP, o.ph)); t[b].copy(pv);
   }
   sim(dt) {
     const w = U.wind.value, T = U.time.value, ch = _d.set(0, .02, -.01).applyMatrix4(this.B[2].matrixWorld), cx = ch.x, cy = ch.y, cz = ch.z;
@@ -139,11 +179,13 @@ class Cape {
     const B = this.rig.B, hp = B[0].matrixWorld.elements, chp = B[2].matrixWorld.elements, tl = B[12].matrixWorld.elements, tr = B[15].matrixWorld.elements, h = this.rig.h, bd = this.rig.L.build || 1;
     const dz = this.rig.d, hh = this.rig.hi; const S = hh ? [[chp[12], chp[13] + .04 * h, chp[14], (dz.bk + .03) * h], [hp[12], hp[13] + .05, hp[14], (dz.hb + .03) * h], [hp[12], hp[13] - .22, hp[14], (dz.sb + .02) * h], [tl[12], tl[13] + .1, tl[14], .2 * h], [tr[12], tr[13] + .1, tr[14], .2 * h]] : [[chp[12], chp[13] + .04 * h, chp[14], .2 * h * bd], [(chp[12] + hp[12]) / 2, (chp[13] + hp[13]) / 2, (chp[14] + hp[14]) / 2, .185 * h * bd], [hp[12], hp[13] - .06, hp[14], .215 * h], [tl[12], tl[13] + .12, tl[14], .17 * h], [tr[12], tr[13] + .12, tr[14], .17 * h]];
     let bkx = -chp[8], bkz = -chp[10]; { const l = hyp(bkx, bkz) || 1; bkx /= l; bkz /= l; } const con = (a, b, r) => { const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], d = hyp(x, y, z) || 1e-4, pa = a < W * 3, f = (d - r) / d * (pa ? 1 : .5); if (!pa) { p[a] += x * f; p[a + 1] += y * f; p[a + 2] += z * f; } p[b] -= x * f; p[b + 1] -= y * f; p[b + 2] -= z * f; };
+    const open_ = (a, b, r, q) => { const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], d = hyp(x, y, z) || 1e-4; if (d >= r) return; const f = (d - r) / d * .5 * q; p[a] += x * f; p[a + 1] += y * f; p[a + 2] += z * f; p[b] -= x * f; p[b + 1] -= y * f; p[b + 2] -= z * f; }; // 천이 한 줄로 뭉치지 않게 벌려 준다
     for (let it = 0; it < 4; it++) {
       for (let i = 0; i < W; i++) { this.pin(i, v); const k = i * 3; p[k] = v.x; p[k + 1] = v.y; p[k + 2] = v.z; }
-      for (let j = 0; j < H; j++)for (let i = 0; i < W; i++) { const k = (j * W + i) * 3; if (j) con(k - W * 3, k, L); if (i && j) con(k - 3, k, wd * (1 + j * .085) / (W - 1)); }
+      for (let j = 0; j < H; j++)for (let i = 0; i < W; i++) { const k = (j * W + i) * 3; if (j) con(k - W * 3, k, L); if (i && j) con(k - 3, k, wd * (1 + j * .085) / (W - 1)); if (j > 1 && i > 1) open_(k - 6, k, wd * (1 + j * .085) / (W - 1) * 1.62, .4); if (j > 1 && i > 4) open_(k - 15, k, wd * (1 + j * .085) / (W - 1) * 3.5, .3); }
       for (let k = W * 3; k < n * 3; k += 3) { for (const s of S) { const x = p[k] - s[0], y = p[k + 1] - s[1], z = p[k + 2] - s[2], d2 = x * x + y * y + z * z; if (d2 < s[3] * s[3]) { const f = s[3] / (Math.sqrt(d2) || 1e-3); p[k] = s[0] + x * f; p[k + 1] = s[1] + y * f; p[k + 2] = s[2] + z * f; } } const jj = k / 3 / W | 0, my = p[1] - .012 * jj; if (p[k + 1] > my) p[k + 1] = lerp(p[k + 1], my, .6); const bs = (p[k] - chp[12]) * bkx + (p[k + 2] - chp[14]) * bkz; const bm = hh ? dz.bk * h * .9 : .1; if (bs < bm) { const q = (bm - bs) * .55; p[k] += bkx * q; p[k + 2] += bkz * q; } const gyy = W_h(p[k], p[k + 2]) + .03; if (p[k + 1] < gyy) p[k + 1] = gyy; }
     }
+    if (this.rig.sty === 'pole' && this.rig._g) { const R = this.rig, M = R.M, a = _b.copy(R._g).applyMatrix4(M), b = _c.copy(R._g).addScaledVector(R._d, R.w.butt || -.85).applyMatrix4(M), ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, l2 = ux * ux + uy * uy + uz * uz; for (let k = W * 6; k < n * 3; k += 3) { const t = clamp(((p[k] - a.x) * ux + (p[k + 1] - a.y) * uy + (p[k + 2] - a.z) * uz) / l2), x = p[k] - a.x - ux * t, y = p[k + 1] - a.y - uy * t, z = p[k + 2] - a.z - uz * t, d = hyp(x, y, z); if (d < .15) { const q = (.15 - d); p[k] += bkx * q; p[k + 2] += bkz * q; } } }
     this.geo.attributes.position.array.set(p); this.geo.attributes.position.needsUpdate = true; this.geo.computeVertexNormals();
   }
 }

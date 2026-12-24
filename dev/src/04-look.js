@@ -193,6 +193,9 @@ offi('chengong', { ko: '진궁', cn: '陳宮', fac: '군웅', wp: 'sword', style
 offi('chunyu', { ko: '순우경', cn: '淳于瓊', fac: '군웅', wp: 'dao', style: 'sword', model: 'offA', armor: { main: '#7a6434', sub: '#4a3c20', trim: '#c8a850', cloth: '#7a5a1e' }, tint: '#ffc85a' });
 offi('xiahouen', { ko: '하후은', cn: '夏侯恩', fac: '위', wp: 'sword', style: 'sword', model: 'offC', armor: { main: '#3a4664', sub: '#28324c', trim: '#b8b48a', cloth: '#24386a' }, tint: '#8ac8ff', stat: { spd: 1.08 } });
 offi('caocao', { ko: '조조', cn: '曹操', fac: '위', wp: 'sword', style: 'sword', h: 1.05, model: 'offA', armor: { main: '#5a2020', sub: '#3a1618', trim: '#d8b050', cloth: '#a01c1a' }, tint: '#ff5a3a', stat: { atk: 1.05, hp: 130, spd: 1.1 } });
+offi('capA', { ko: '수비대장', cn: '守將', fac: '군웅', wp: 'guandao', model: 'offA', armor: { main: '#4a4448', sub: '#2c282c', trim: '#a8925a', cloth: '#5e1218' }, tint: '#ffb06a' });
+offi('capB', { ko: '수비대장', cn: '守將', fac: '군웅', wp: 'dao', style: 'sword', h: 1.06, model: 'offB', armor: { main: '#4a4448', sub: '#2c282c', trim: '#a8925a', cloth: '#5e1218' }, tint: '#ffb06a' });
+offi('capC', { ko: '수비대장', cn: '守將', fac: '군웅', wp: 'spear', model: 'offC', armor: { main: '#4a4448', sub: '#2c282c', trim: '#a8925a', cloth: '#5e1218' }, tint: '#ffb06a' });
 offi('caohong', { ko: '조홍', cn: '曹洪', fac: '위', wp: 'dao', style: 'sword', model: 'offA', armor: { main: '#3a4664', sub: '#28324c', trim: '#a8a48a', cloth: '#1e3462' }, tint: '#7aa6ff' });
 offi('pangde', { ko: '방덕', cn: '龐德', fac: '군웅', wp: 'dao', style: 'sword', h: 1.05, model: 'offB', armor: { main: '#9a9890', sub: '#6a6a66', trim: '#b8a870', cloth: '#c4c0b4' }, tint: '#e8f4ff', stat: { atk: 1.1, hp: 122 } });
 offi('madai', { ko: '마대', cn: '馬岱', fac: '군웅', wp: 'spear', model: 'offC', armor: { main: '#9a9890', sub: '#6a6a66', trim: '#b8a870', cloth: '#c4c0b4' }, tint: '#e8f4ff' });

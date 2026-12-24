@@ -20,14 +20,17 @@ function hiMat(o, h = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uSunV: U.sunV, uRim: U.rim, uRimK: U.rimK, uFlash: ud.flash, uGlow: ud.glow, uTint: ud.tint });
     if (h.vm) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aM;varying float vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.82,.34,vM);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM*.92;'); }
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunV,uRim,uGlow,uTint;uniform float uFlash,uRimK;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunV,uRim,uGlow,uTint;uniform float uFlash,uRimK;'+KNEE)
       .replace('#include <map_fragment>', '#include <map_fragment>' + (h.tint ? '\n{float mx=max(diffuseColor.g,diffuseColor.b),k=smoothstep(.45,.72,(diffuseColor.r-mx)/max(diffuseColor.r,1e-3))*smoothstep(.012,.04,diffuseColor.r);diffuseColor.rgb=mix(diffuseColor.rgb,uTint*(diffuseColor.r*2.1+.01),k);}' : ''))
-      .replace('#include <opaque_fragment>', `
-        vec3 V_=normalize(vViewPosition);float fr=1.-saturate(dot(V_,normal));float lit=saturate(dot(normal,uSunV)*.6+.4);
-        outgoingLight+=uRim*pow(fr,3.2)*lit*uRimK*(.35+diffuseColor.rgb*1.4);
+      .replace('#include <opaque_fragment>', (h.vm ? 'outgoingLight=min(outgoingLight*.8,vec3(.84,.87,.92));' : '') + `
+        float fr=fr_;float lit=saturate(dot(normal,uSunV)*.6+.4);
+        outgoingLight+=uRim*pow(fr,4.4)*lit*lit*uRimK*(.1+diffuseColor.rgb*1.5);
         outgoingLight+=uGlow*(.1+pow(fr,1.8)*1.4);
         outgoingLight=outgoingLight*(1.+uFlash*1.5)+vec3(.1,.06,.04)*uFlash*(.3+pow(fr,1.5)*2.4);
-        #include <opaque_fragment>`);
+        outgoingLight=KNEE(outgoingLight);
+        #include <opaque_fragment>`)
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectSpecular*=mix(.3,.95,metalnessFactor);reflectedLight.directSpecular*=mix(.55,1.,metalnessFactor);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+TOVIEW+'{vec3 dx_=dFdx(normal),dy_=dFdy(normal);float k_=min(.5*(dot(dx_,dx_)+dot(dy_,dy_)),.22);roughnessFactor=mix(max(roughnessFactor,.6),max(roughnessFactor,.26),metalnessFactor);roughnessFactor=min(1.,sqrt(roughnessFactor*roughnessFactor+k_));}');
   };
   m.customProgramCacheKey = () => 'hi' + (h.tint ? 't' : '') + (h.vm ? 'v' : ''); return m;
 }

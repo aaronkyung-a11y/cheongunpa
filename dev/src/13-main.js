@@ -10,8 +10,14 @@ function frame(dt, skip) {
 }
 function loop(t) {
   requestAnimationFrame(loop); const raw = (t - lastT) / 1000; lastT = t; if (raw <= 0 || document.hidden) return; const dt = Math.min(raw, .05); frame(dt);
-  // 느린 기기에서는 화질을 스스로 낮춘다
-  if (!paused && Q.auto !== 0) { fT += raw; fN++; if (fT > 2.5) { const fps = fN / fT; fT = fN = 0; if (fps < 38 && Q.level > 0) { if (++slowN >= 2) { slowN = 0; Q.level--; applyQuality(); } } else slowN = 0; } }
+  // 느린 기기에서는 해상도부터 조금씩 낮추고, 그래도 느리면 한 단계 내린다. 내려도 그대로면 기기가 정한 속도이므로 되돌린다.
+  if (!paused && Q.auto !== 0 && CAM.mode === 'play') { fT += raw; fN++; if (fT > 2.2) { const fps = fN / fT; fT = fN = 0; tune(fps); } } else fT = fN = 0;
+}
+const TUNE = { was: 0, tries: 0, prev: null, cap: 0, slow: 0 };
+function tune(fps) {
+  const T = TUNE; if (T.prev) { const p = T.prev; T.prev = null; if (fps < p.fps * 1.07) { if (++T.tries >= 2) { Q.res = p.res; if (Q.level !== p.level) Q.level = p.level; Q.res = Math.max(.8, Q.res); applyQuality(); T.cap = 1; return; } } else T.tries = 0; }
+  if (T.cap) { if (fps < 21 && ++T.slow >= 3) { T.cap = T.slow = 0; T.tries = 0; } return; }
+  if (fps < 41) { if (++T.slow < 2) return; T.slow = 0; const p = { fps, res: Q.res, level: Q.level }; if (Q.res > .82) Q.res = Math.max(.8, Q.res - (fps < 28 ? .2 : .1)); else if (Q.level > 0) { Q.level--; Q.res = 1; } else return; T.prev = p; applyQuality(); } else T.slow = 0;
 }
 applyQuality(); setupUI(); MENU.enter(); UI.scr('title'); window.__cgp = 1; frame(.016); $('#load').classList.add('off');
 if (!window.__TEST) requestAnimationFrame(t => { lastT = t; loop(t); });
