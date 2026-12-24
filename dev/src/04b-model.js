@@ -1,24 +1,29 @@
 // ───────────────────────── 04b. 정밀 3D 모델 불러오기 ─────────────────────────
 // m/이름.json(뼈대·표면) + m/이름.webp(색)·_n(요철)·_m(금속). 못 불러오면 코드로 만든 몸체를 쓴다.
 const MD = {}, B64 = s => { const b = atob(s), n = b.length, u = new Uint8Array(n); for (let i = 0; i < n; i++)u[i] = b.charCodeAt(i); return u.buffer; };
-const loadTex = (u, srgb) => new Promise((ok, no) => new THREE.TextureLoader().load(u, t => { t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; ok(t); }, undefined, no));
+const loadTex = (u, srgb) => again(u, v => new Promise((ok, no) => new THREE.TextureLoader().load(v, t => { t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; ok(t); }, undefined, no)));
+const ACTORS = new Set();
+// 정밀 머리: 옛 머리를 뺀 몸 + 새 머리. 못 받으면 뒤에서 다시 받아, 이미 나와 있는 장수의 얼굴도 바꿔 끼운다
+async function loadHead(m, k, j, g, n = 0) {
+  try {
+    const [h, hc, hn, hr] = await Promise.all([getJ(`m/h_${k}.json`), loadTex(`m/h_${k}.webp`, 1), loadTex(`m/h_${k}_n.webp`), loadTex(`m/h_${k}_m.webp`)]);
+    const H = new THREE.BufferGeometry(), q = new Int16Array(B64(h.p)), Q = new Float32Array(h.n * 3); for (let i = 0; i < h.n; i++) for (let a = 0; a < 3; a++) Q[i * 3 + a] = q[i * 4 + a] / 32767 * 2.2;
+    H.setAttribute('position', new THREE.BufferAttribute(Q, 3)); H.setAttribute('normal', new THREE.BufferAttribute(new Int16Array(B64(h.nr)), 4, true)); H.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(B64(h.uv)), 2, true)); H.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(B64(h.j)), 4)); H.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(B64(h.w)), 4, true)); if (h.f) H.setAttribute('aF', new THREE.BufferAttribute(new Uint8Array(B64(h.f)), 1, true)); H.setIndex(new THREE.BufferAttribute(new Uint16Array(B64(h.i)), 1));
+    const nb = new THREE.BufferGeometry(); for (const a in g.attributes) nb.setAttribute(a, g.attributes[a]); if (j.kn) nb.setAttribute('aK', new THREE.BufferAttribute(new Uint8Array(B64(j.kn)), 1, true)); nb.setIndex(new THREE.BufferAttribute(g.index.array.slice(0, j.hb), 1)); for (const t of [hc, hn]) t.anisotropy = 8; m.h = { geo: H, body: nb, c: hc, n: hn, r: hr, eye: h.eye };
+    if (n) refitAll(k);
+  } catch (e) { m.h = null; if (n < 8) setTimeout(() => MD[k] === m && loadHead(m, k, j, g, n + 1), 3000 + n * 4000); }
+}
+function refitAll(k) { for (const A of ACTORS) if (A.L.model === k) A.refit(); }
 function loadModel(k) {
   if (!k) return Promise.resolve(null); const m = MD[k] || (MD[k] = { k }); m.used = performance.now(); if (m.p) return m.p;
   return m.p = (async () => {
     try {
-      const [j, c, n, r] = await Promise.all([fetch(`m/${k}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }), loadTex(`m/${k}.webp`, 1), loadTex(`m/${k}_n.webp`).catch(() => null), loadTex(`m/${k}_m.webp`).catch(() => null)]);
+      const [j, c, n, r] = await Promise.all([getJ(`m/${k}.json`), loadTex(`m/${k}.webp`, 1), loadTex(`m/${k}_n.webp`).catch(() => null), loadTex(`m/${k}_m.webp`).catch(() => null)]);
       const g = new THREE.BufferGeometry(), p = new Int16Array(B64(j.p)), P = new Float32Array(p.length); for (let i = 0; i < p.length; i++)P[i] = p[i] / 32767 * 2.2;
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(B64(j.nr)), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(B64(j.uv)), 2, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(B64(j.j)), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(B64(j.w)), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(B64(j.i)), 1));
-      if (j.hb) { // 정밀 머리: 옛 머리를 뺀 몸 + 새 머리
-        try {
-          const [h, hc, hn, hr] = await Promise.all([fetch(`m/h_${k}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }), loadTex(`m/h_${k}.webp`, 1), loadTex(`m/h_${k}_n.webp`), loadTex(`m/h_${k}_m.webp`)]);
-          const H = new THREE.BufferGeometry(), q = new Int16Array(B64(h.p)), Q = new Float32Array(h.n * 3); for (let i = 0; i < h.n; i++) for (let a = 0; a < 3; a++) Q[i * 3 + a] = q[i * 4 + a] / 32767 * 2.2;
-          H.setAttribute('position', new THREE.BufferAttribute(Q, 3)); H.setAttribute('normal', new THREE.BufferAttribute(new Int16Array(B64(h.nr)), 4, true)); H.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(B64(h.uv)), 2, true)); H.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(B64(h.j)), 4)); H.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(B64(h.w)), 4, true)); if (h.f) H.setAttribute('aF', new THREE.BufferAttribute(new Uint8Array(B64(h.f)), 1, true)); H.setIndex(new THREE.BufferAttribute(new Uint16Array(B64(h.i)), 1));
-          const nb = new THREE.BufferGeometry(); for (const a in g.attributes) nb.setAttribute(a, g.attributes[a]); if (j.kn) nb.setAttribute('aK', new THREE.BufferAttribute(new Uint8Array(B64(j.kn)), 1, true)); nb.setIndex(new THREE.BufferAttribute(g.index.array.slice(0, j.hb), 1)); for (const t of [hc, hn]) t.anisotropy = 8; m.h = { geo: H, body: nb, c: hc, n: hn, r: hr, eye: h.eye };
-        } catch (e) { m.h = null; }
-      }
-      Object.assign(m, { geo: g, d: j.d, inv: j.inv.map(a => new M4().fromArray(a)), c, n, r, ok: 1 }); return m;
-    } catch (e) { m.p = null; m.ok = 0; return null; }
+      if (j.hb) await loadHead(m, k, j, g);
+      Object.assign(m, { geo: g, d: j.d, inv: j.inv.map(a => new M4().fromArray(a)), c, n, r, ok: 1 }); refitAll(k); return m;
+    } catch (e) { m.p = null; m.ok = 0; if ((m.no = (m.no || 0) + 1) < 8) setTimeout(() => MD[k] === m && loadModel(k), 4000 * m.no); return null; }
   })();
 }
 const modelOk = id => { const k = LOOK(id).model; return !k || !!(MD[k] && MD[k].ok); };

@@ -9,6 +9,8 @@
     else if(ios)say('사파리 아래쪽의 공유 단추를 누르고 "홈 화면에 추가"를 고르면 설치됩니다.');else say('브라우저 메뉴(⋮)에서 "앱 설치" 또는 "홈 화면에 추가"를 고르면 설치됩니다.')});
   addEventListener('appinstalled',function(){ins.hidden=true;say('설치했습니다. 홈 화면에서 열 수 있습니다.')});
   shr.addEventListener('click',function(e){e.stopPropagation();var u=location.href.split(/[?#]/)[0],d={title:'천군파 千軍破',text:'삼국지 장수가 되어 홀로 대군을 가른다. 천군파',url:u};if(navigator.share)navigator.share(d).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){say('주소를 복사했습니다. 붙여 넣어 보내세요.')},function(){say(u)});else say(u)});
+  // 예전 판이 열렸으면 새 판으로 한 번 다시 연다(싸우는 중이면 첫 화면에서만)
+  if(location.protocol==='https:')setTimeout(function(){fetch('VERSION',{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=v.trim();var k='cgp.re'+v,s;try{s=sessionStorage.getItem(k)}catch(e){s=1}if(!v||v==='__VER__'||s)return;var t=document.getElementById('title');if(t&&t.classList.contains('on')){try{sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})},1500);
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(r){if(app)setTimeout(function(){r.active&&r.active.postMessage('warm')},15000)}).catch(function(){})}
 })()
 </script>

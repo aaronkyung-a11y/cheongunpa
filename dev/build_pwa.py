@@ -5,7 +5,7 @@ for x in os.listdir(D) if os.path.exists(D) else []:
     if x!='.git': p=D+'/'+x; shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 os.makedirs(D,exist_ok=True); rd=lambda f:open(R+'/'+f).read()
 h=rd('index.html')
-for m,f in (('<!--PWA_HEAD-->','pwa/head.html'),('<!--PWA_LOGO-->','pwa/logo.html'),('<!--PWA_BTN-->','pwa/btn.html'),('<!--PWA_END-->','pwa/end.html')): assert m in h,m; h=h.replace(m,rd(f).strip())
+for m,f in (('<!--PWA_HEAD-->','pwa/head.html'),('<!--PWA_LOGO-->','pwa/logo.html'),('<!--PWA_BTN-->','pwa/btn.html'),('<!--PWA_END-->','pwa/end.html')): assert m in h,m; h=h.replace(m,rd(f).strip().replace('__VER__',ver))
 h=h.replace("/*PWA_LIB*/","new URL('lib/three.module.min.js', location.href).href, "); h=re.sub(r'<meta name="claude:search"[^>]*>\n','',h)
 open(D+'/index.html','w').write(h)
 for d in ('a','b','m','icons','lib','video'): shutil.copytree(R+'/'+d,D+'/'+d,ignore=shutil.ignore_patterns('pos.json'))

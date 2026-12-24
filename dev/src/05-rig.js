@@ -46,7 +46,7 @@ const _z0 = new V3(1e-4, 1e-4, 1e-4), _g7 = new V3(), _g8 = new V3(), _g9 = new 
 const DIM0 = { hy: .98, sp: .13, ch: .19, nk: .235, hd: .073, sx: .212, sy: .17, sz: 0, ua: .28, fa: .255, pm: .045, px: 0, lx: .095, ly: -.03, th: .44, sh: .425, an: .085, bk: .112, hb: .12, sb: .2 };
 class Rig {
   constructor(L, opt = {}) {
-    const hi = this.hi = L.model && MD[L.model] && MD[L.model].ok ? MD[L.model] : null; this.L = L; this.sty = L.style; this.fo = [new V3(), new V3()]; this.gs = [1, 1];
+    const hi = this.hi = L.model ? [L.model, 'offC', 'offA', 'offB'].map(k => MD[k]).find(m => m && m.ok) || null : null; /* 아직 못 받았으면 이미 받은 일반 장수 몸을 잠깐 빌리고, 도착하면 갈아 끼운다 */ this.L = L; this.sty = L.style; this.fo = [new V3(), new V3()]; this.gs = [1, 1];
     const b = new Builder(); if (hi) { b.chains = []; L.xc && L.xc(b.chains, hi.d); } else dress(b, L); this.d = hi ? hi.d : { ...DIM0, sx: SW }; this.w = WEAPONS[L.wp](b, BN.wpR, { trim: L.wtrim || L.armor.trim, pole: L.pole }); if (L.wp2) WEAPONS[L.wp2](b, BN.wpL, { trim: L.wtrim || L.armor.trim, pole: L.pole });
     this.B = []; const inv = []; for (let i = 0; i < NB; i++) { this.B.push(new THREE.Bone()); inv.push(hi && i < hi.inv.length ? hi.inv[i] : new M4().makeTranslation((i >= 5 && i <= 10) || i === 17 || i === 18 ? -Math.sign(J[i][0]) * SW : -J[i][0], -J[i][1], -J[i][2])); }
     this.chains = b.chains.map(c => {
