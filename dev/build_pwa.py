@@ -19,7 +19,7 @@ open(D+'/sw.js','w').write(rd('pwa/sw.js').replace('__VER__',ver).replace('__MAN
 for f in ('README.md','CHANGELOG.md','VERSION'): 
     if os.path.exists(R+'/'+f): shutil.copy(R+'/'+f,D)
 os.makedirs(D+'/dev',exist_ok=True); shutil.copytree(R+'/src',D+'/dev/src'); shutil.copytree(R+'/pwa',D+'/dev/pwa')
-for f in 'build.py build_pwa.py conv.py bake.py horse.py prop.py sol_lo.py simp.mjs img_build.py aud_build.py vo_build.py vo2_build.py voices.py story.py seg.py head.py heads.sh sol_head.py face_lm.py simph.mjs'.split(): shutil.copy(R+'/'+f,D+'/dev/')
+for f in 'build.py build_pwa.py conv.py bake.py horse.py prop.py sol_lo.py simp.mjs img_build.py aud_build.py vo_build.py vo2_build.py voices.py story.py seg.py head.py heads.sh sol_head.py face_lm.py simph.mjs hit_build.py rel.py'.split(): shutil.copy(R+'/'+f,D+'/dev/')
 os.makedirs(D+'/versions',exist_ok=True)
 for d in sorted(glob.glob(R+'/versions/src-v*')): shutil.copytree(d,D+'/versions/'+os.path.basename(d))
 for d in sorted(glob.glob(R+'/versions/cheongunpa-v*')): shutil.copy(d if d.endswith('.html') else d+'/index.html',D+'/versions/index-'+os.path.basename(d).replace('cheongunpa-','').replace('.html','')+'.html')
