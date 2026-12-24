@@ -3,11 +3,11 @@ const CHP = {
   ch01: { A: 'shu', off: ['zhangbao', 'zhangliang'], boss: 'zhangjiao', pal: 'guanyu', ev: 'magic', rec: 1, w: '진 세 곳을 빼앗고 장각을 쳐라' },
   ch02: { A: 'ally', off: ['xurong', 'lijue'], boss: 'lubu', pal: 'zhangfei', ev: 'duel', rec: 2, soul: 'fire', w: '술이 식기 전에 화웅을 베고, 여포를 막아라' },
   ch03: { A: 'shu', off: ['xurong', 'lijue', 'niufu'], boss: 'dongzhuo', pal: 'lubu', rec: 4, w: '여포와 함께 대장기를 꺾고 동탁을 쳐라' },
-  ch04: { A: 'wei', off: ['zhangxiu', 'leixu', 'zhangxian'], boss: 'huche', rec: 5, soul: 'wind', w: '주공이 빠져나갈 때까지 문을 지켜라' },
+  ch04: { A: 'wei', off: ['zhangxiu', 'leixu', 'zhangxian'], boss: 'huche', pal: 'xiahou', rec: 5, soul: 'wind', w: '주공이 빠져나갈 때까지 문을 지켜라' },
   ch05: { A: 'wei', off: ['weixu'], boss: 'gaoshun', pal: 'lidian', ev: 'eye', rec: 6, w: '진 세 곳을 빼앗고 고순을 쳐라' },
-  ch06: { A: 'lv', off: ['lidian', 'yuejin', 'xuchu'], boss: 'guanyu', ride: 1, ev: 'betray', rec: 8, soul: 'ice', w: '적토마를 타고 세 겹 포위망을 뚫어라' },
-  ch07: { A: 'wei', k: 'hunt', off: ['chunyu', 'zhanghe'], tgt: 'yanliang', boss: 'wenchou', ride: 1, rec: 9, w: '대군을 가르고 일산 아래의 안량을 베어라' },
-  ch08: { A: 'shu', k: 'rescue', off: ['caoren', 'xuchu'], tgt: 'xiahouen', boss: 'zhanghe', ride: 1, rec: 11, soul: 'bolt', w: '우물가의 아두를 찾아 다리 남쪽으로 돌아와라' },
+  ch06: { A: 'lv', off: ['lidian', 'yuejin', 'xuchu'], boss: 'guanyu', pal: 'zhangliao', ride: 1, ev: 'betray', rec: 8, soul: 'ice', w: '적토마를 타고 세 겹 포위망을 뚫어라' },
+  ch07: { A: 'wei', k: 'hunt', off: ['chunyu', 'zhanghe'], tgt: 'yanliang', boss: 'wenchou', pal: 'zhangliao', ride: 1, rec: 9, w: '대군을 가르고 일산 아래의 안량을 베어라' },
+  ch08: { A: 'shu', k: 'rescue', off: ['caoren', 'xuchu'], tgt: 'xiahouen', boss: 'zhanghe', late: 'zhangfei', ride: 1, rec: 11, soul: 'bolt', w: '우물가의 아두를 찾아 다리 남쪽으로 돌아와라' },
   ch09: { A: 'wu', off: ['zhanghe', 'caoren'], boss: 'xiahou', pal: 'ganning', ev: 'wind', rec: 12, w: '불타는 강가에서 조조군의 진을 빼앗아라' },
   ch10: { A: 'shu', k: 'chase', off: ['caohong'], tgt: 'caocao', boss: 'xuchu', pal: 'pangde', ride: 1, song: 'march', rec: 14, w: '말을 몰아 달아나는 조조를 쫓아라' },
   ch11: { A: 'wu', off: ['yuejin', 'lidian'], boss: 'zhangliao', ride: 1, ev: 'sleep', cavA: 1, rec: 15, w: '잠든 진영을 덮쳐 대장기 네 개를 꺾어라' },
@@ -25,14 +25,14 @@ Object.assign(G, {
   palBrain(f, dt) {
     const P = this.P, a = f.ai; f.ix = f.iz = 0; f.face = null; f.hp = Math.min(f.maxhp, f.hp + dt * 14); if (f.st === 'move') { if (f.next && f.mt >= f.mv.c) { const n = f.next; f.next = null; n(); } else if (f.mv.steer && a.T) { const y = Math.atan2(a.T.x - f.pos.x, a.T.z - f.pos.z); f.ix = Math.sin(y); f.iz = Math.cos(y); } return; } if (f.st !== 'free') { f.next = null; return; }
     a.t -= dt; a.sp -= dt; a.k = (a.k || 0) - dt; if (a.k <= 0) { a.k = .4; let b = null, bd = 34; for (const o of this.foes) if (!isDead(o) && !o.flee) { const d = hyp(o.pos.x - f.pos.x, o.pos.z - f.pos.z) * .7; if (d < bd) { bd = d; b = o.pos; } } bd = Math.min(bd, 15); for (const s of this.S) if (s.on && s.hp > 0 && s.team === 1 && s.st !== 'down') { const d = hyp(s.x - f.pos.x, s.z - f.pos.z); if (d < bd) { bd = d; b = s; } } a.T = b; }
-    const far = hyp(P.pos.x - f.pos.x, P.pos.z - f.pos.z); if (far > 46) { const q = CAM.yaw + PI; f.pos.set(P.pos.x + Math.sin(q + .4) * 13, 0, P.pos.z + Math.cos(q + .4) * 13); this.bound(f.pos, .5); return; } const T = far > 26 ? null : a.T; if (!T) { if (far > 5) { const y = Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z), s = far > 10 ? 1 : .6; f.ix = Math.sin(y) * s; f.iz = Math.cos(y) * s; } return; }
+    const far = hyp(P.pos.x - f.pos.x, P.pos.z - f.pos.z); if (far > 46) { const q = CAM.yaw + PI; f.pos.set(P.pos.x + Math.sin(q + .4) * 13, 0, P.pos.z + Math.cos(q + .4) * 13); this.bound(f.pos, .5); return; } const T = far > 26 ? null : a.T; if (!T) { const sx = P.pos.x + Math.cos(P.yaw) * 3.2 * a.side, sz = P.pos.z - Math.sin(P.yaw) * 3.2 * a.side; if (hyp(sx - f.pos.x, sz - f.pos.z) > 2.4) { const y = Math.atan2(sx - f.pos.x, sz - f.pos.z), s = far > 8 ? 1 : .6; f.ix = Math.sin(y) * s; f.iz = Math.cos(y) * s; } return; }
     const dx = T.x - f.pos.x, dz = T.z - f.pos.z, D = hyp(dx, dz), y = Math.atan2(dx, dz), R = f.L.style === 'fan' ? 6 : 3; if (D > R) { const s = D > 6 ? 1 : .7; f.ix = Math.sin(y) * s; f.iz = Math.cos(y) * s; return; } f.face = y; if (a.t > 0) return; f.yaw = y;
-    if (a.sp <= 0) { const m = rnd() < .5 ? f.M.S1 : f.M.S2; a.sp = rand(11, 17); a.t = .5; f.start(m, .95); UI.shout(f, m); VO.foe(f, m === f.M.S1 ? 2 : 3); return; } const N = f.M.N, n = 2 + (rnd() * 3 | 0), ch = i => { if (i < n) { f.start(N[i % N.length], .95); VO.grunt(f, .2); f.next = () => ch(i + 1); } else f.start(f.M.C[Math.min(3, n)], .9); }; ch(0); a.t = rand(.5, 1.2);
+    if (a.sp <= 0) { const m = rnd() < .5 ? f.M.S1 : f.M.S2; a.sp = rand(15, 23); a.t = .5; f.start(m, .95); UI.shout(f, m); VO.foe(f, m === f.M.S1 ? 2 : 3); return; } const N = f.M.N, n = 2 + (rnd() * 3 | 0), ch = i => { if (i < n) { f.start(N[i % N.length], .95); VO.grunt(f, .2); f.next = () => ch(i + 1); } else f.start(f.M.C[Math.min(3, n)], .9); }; ch(0); a.t = rand(.5, 1.2);
   },
-  palsUp(dt) { for (const f of this.pals) { this.palBrain(f, dt); f.update(dt); } },
+  palsUp(dt) { this.coopTick(dt, dt); for (const f of this.pals) { this.palBrain(f, dt); f.update(dt); } },
   // 이야기 싸움의 시작
   storyBegin() {
-    const c = this.cp, P = this.P; if (c.pal) this.pal(c.pal, 3.4, P.pos.z + 1); if (c.ride && HORSE.ok) P.callHorse(1); if (c.cavA) this.squad(0, 0, 57, 9, { r: 6, kind: 'cav', yaw: PI }); if (c.ev === 'sleep') this.sleep = 14; UI.mission(c.w);
+    const c = this.cp, P = this.P; if (c.ride && HORSE.ok) P.callHorse(1); if (c.cavA) this.squad(0, 0, 57, 9, { r: 6, kind: 'cav', yaw: PI }); if (c.ev === 'sleep') this.sleep = 14; UI.mission(c.w);
   },
   storyOpen() { const c = this.cp, id = this.ch.id; if (id === 'ch03' || id === 'ch13') this.tell(1, 5); if (id === 'ch11') this.tell(1, 2); if (c.ev === 'duel') FX.after(1.2, () => { if (!this.on) return; const f = this.officer('huaxiong', 0, this.P.pos.z - 24); this.duel = { f, t: 75 }; }); },
   storyTick(raw, dt) {
