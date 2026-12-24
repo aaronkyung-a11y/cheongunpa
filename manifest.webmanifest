@@ -1,0 +1,19 @@
+{
+  "name": "천군파 千軍破",
+  "short_name": "천군파",
+  "description": "삼국지 장수가 되어 홀로 대군을 가르는 3D 액션 게임",
+  "lang": "ko",
+  "id": "/cheongunpa/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0a090a",
+  "theme_color": "#0a090a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

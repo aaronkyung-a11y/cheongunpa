@@ -1,0 +1,100 @@
+// ───────────────────────── 02. 렌더러·후처리 ─────────────────────────
+const cv = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__TEST });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(56, 16 / 9, .15, 420);
+scene.add(camera);
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.near = 1; sun.shadow.camera.far = 90; sun.shadow.bias = -.0012; sun.shadow.normalBias = .03;
+const hemi = new THREE.HemisphereLight(0x9db4ff, 0x6b4a35, 1.2);
+scene.add(sun, sun.target, hemi);
+
+// 카메라를 따라다니는 약한 보조광(얼굴이 어둠에 묻히지 않게)
+const fill = new THREE.DirectionalLight(0xbfd0ff, .35); camera.add(fill, fill.target); fill.position.set(.6, 1.1, 1); fill.target.position.set(0, 0, -6);
+const gradTex = (() => { const d = new Uint8Array([70, 78, 200, 255, 255].flatMap(v => [v, v, v, 255])); const t = new THREE.DataTexture(d, 5, 1); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+const U = { rimK: { value: 1.6 }, sunV: { value: new V3() }, rim: { value: C('#ffd9a0') }, time: { value: 0 }, wind: { value: .6 }, nz: { value: noiseTex }, snow: { value: 0 }, wet: { value: 0 } };
+
+// 거친 재질: 얼룩·때·눈·물기 + 역광 테두리. (이름은 예전 그대로 쓴다)
+function toonMat(o = {}, hook) {
+  const key = o.key || '', world = key === 'prop', cloth = key === 'cape' || key === 'flag'; o = { ...o }; delete o.key; const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: cloth ? .92 : .86, metalness: 0, ...o }), ud = m.userData; ud.flash = ud.flash || { value: 0 }; ud.glow = ud.glow || { value: C('#000') };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uSunV: U.sunV, uRim: U.rim, uRimK: U.rimK, uTime: U.time, uWind: U.wind, uFlash: ud.flash, uGlow: ud.glow, uNz: U.nz, uSnow: U.snow, uWet: U.wet });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n#ifdef USE_METAL\nattribute float aM;\n#endif\nvarying float vM;varying vec3 vWp;uniform float uTime,uWind;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_METAL\nvM=aM;\n#else\nvM=0.;\n#endif').replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;varying vec3 vWp;uniform vec3 uSunV,uRim,uGlow;uniform float uFlash,uTime,uRimK,uSnow,uWet;uniform sampler2D uNz;float gN;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (world ? 'gN=texture2D(uNz,vWp.xz*.13+vWp.y*vec2(.19,.07)).r*.6+texture2D(uNz,vWp.xz*.61+vWp.yx*.37).g*.4;' : cloth ? 'gN=texture2D(uNz,vUv_*1.3).r*.6+texture2D(uNz,vUv_*vec2(5.,2.)).g*.4;'.replace(/vUv_/g, 'vMapUv') : 'gN=.5;') + (world || cloth ? 'float gy_=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(gy_),diffuseColor.rgb,.8)*(.34+gN*.86);' : ''))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.36,vM);roughnessFactor=mix(roughnessFactor,roughnessFactor*.42,uWet*(.4+gN));').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=max(metalnessFactor,vM*.88);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (world ? 'if(uSnow>0.){float up=dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);float sk=smoothstep(.45,.72,up+(gN-.5)*.6)*uSnow;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.76,.82),sk);}' : ''))
+      .replace('#include <opaque_fragment>', `
+        vec3 V_=normalize(vViewPosition);float fr=1.-saturate(dot(V_,normal));float lit=saturate(dot(normal,uSunV)*.6+.4);
+        outgoingLight+=uRim*pow(fr,3.2)*lit*uRimK*(.12+diffuseColor.rgb*1.2);
+        outgoingLight+=uGlow*(.1+pow(fr,1.7)*1.3);
+        outgoingLight=outgoingLight*(1.+uFlash*1.5)+vec3(.1,.06,.04)*uFlash*(.3+pow(fr,1.5)*2.4);
+        #include <opaque_fragment>`);
+    hook && hook(s);
+  };
+  m.customProgramCacheKey = () => 'grit' + key;
+  return m;
+}
+
+// 후처리: 번짐(bloom) + 방사 흐림 + 색 보정 + 먹 전환
+const post = (() => {
+  const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)));
+  quad.frustumCulled = false; const sc = new THREE.Scene(); sc.add(quad); const oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const vs = 'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
+  const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
+  let A, B1, B2, W = 0, H = 0, bloomOn = true;
+  const bright = mk(`varying vec2 v;uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i==0||i==2?-1.:1.,i<2?-1.:1.)*px;vec3 s=min(texture2D(t,v+o).rgb,vec3(6.));c+=s*.25;}float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.0,1.7,l),1.);}`, { t: { value: null }, px: { value: new THREE.Vector2() } });
+  const blur = mk(`varying vec2 v;uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.38).rgb+texture2D(t,v-d*1.38).rgb)*.316;c+=(texture2D(t,v+d*3.23).rgb+texture2D(t,v-d*3.23).rgb)*.0702;gl_FragColor=vec4(c,1.);}`, { t: { value: null }, d: { value: new THREE.Vector2() } });
+  const comp = mk(`varying vec2 v;uniform sampler2D t,b,nz;uniform float bl,rad,mono,dark,red,time,asp,sat,con,lbx,low;uniform vec2 ctr;uniform vec3 tint,lift;
+    vec3 tm(vec3 x){x*=1.02;return clamp((x*(2.35*x+.06))/(x*(2.15*x+.62)+.13),0.,1.);}
+    void main(){vec2 u=v;vec3 c;
+      if(rad>.002){c=vec3(0.);vec2 d=(ctr-u)*rad*smoothstep(.12,.62,length((ctr-u)*vec2(asp*.7,1.)));float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5);for(int i=0;i<7;i++){c+=texture2D(t,u+d*(float(i)+j)/7.).rgb;}c/=7.;}
+      else c=texture2D(t,u).rgb;
+      c+=texture2D(b,u).rgb*bl;
+      c*=tint;c=tm(c);
+      float l=dot(c,vec3(.3,.59,.11));float rk=smoothstep(.06,.3,c.r-max(c.g,c.b));float ss=mix(sat,mix(.12,1.25,rk),low);c=mix(vec3(l),c,ss);c=mix(c,c*c*(3.-2.*c),con);c+=lift*(1.-l)*(1.-l);
+      if(mono>.001){float n=texture2D(nz,v*vec2(asp,1.)*2.3).r;float k=smoothstep(.34,.40,l+(n-.5)*.22);float rd=smoothstep(.10,.22,c.r-max(c.g,c.b));vec3 ink=mix(vec3(.035,.03,.035),vec3(.95,.92,.86),k);ink=mix(ink,vec3(.78,.06,.04),rd);c=mix(c,ink,mono);}
+      vec2 q=(v-.5)*vec2(1.05,1.);float vg=dot(q,q);c*=1.-smoothstep(.05,.62,vg)*(.78+low*.3);c=mix(c,vec3(.55,.02,.0),red*smoothstep(.12,.5,vg));
+      float gr=fract(sin(dot(gl_FragCoord.xy+fract(time)*91.7,vec2(12.9898,78.233)))*43758.5453)-.5;c+=gr*.012*(.22+l*1.6);c*=1.-dark;c*=step(lbx,v.y)*step(lbx,1.-v.y);c=max(c,vec3(0.));
+      c=mix(c*12.92,1.055*pow(max(c,vec3(1e-4)),vec3(1./2.4))-.055,step(.0031308,c));gl_FragColor=vec4(c,1.);}`,
+    { t: { value: null }, b: { value: null }, nz: { value: noiseTex }, bl: { value: .75 }, rad: { value: 0 }, mono: { value: 0 }, dark: { value: 0 }, red: { value: 0 }, time: { value: 0 }, asp: { value: 1.7 }, ctr: { value: new THREE.Vector2(.5, .5) }, tint: { value: new V3(1, 1, 1) }, lift: { value: new V3(0, 0, 0) }, sat: { value: .82 }, con: { value: .3 }, lbx: { value: 0 }, low: { value: 0 } });
+  const pass = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); renderer.render(sc, oc); };
+  return {
+    u: comp.uniforms,
+    size(w, h, ms, bloom) {
+      W = w; H = h; bloomOn = bloom; [A, B1, B2].forEach(r => r && r.dispose());
+      A = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: ms, depthBuffer: true });
+      const o = { type: THREE.HalfFloatType, depthBuffer: false }, bw = Math.max(8, w >> 2), bh = Math.max(8, h >> 2);
+      B1 = new THREE.WebGLRenderTarget(bw, bh, o); B2 = new THREE.WebGLRenderTarget(bw, bh, o); comp.uniforms.asp.value = w / h;
+    },
+    render() {
+      renderer.setRenderTarget(A); renderer.clear(); renderer.render(scene, camera);
+      renderer.shadowMap.autoUpdate = false;
+      if (bloomOn) {
+        bright.uniforms.t.value = A.texture; bright.uniforms.px.value.set(1 / W, 1 / H); pass(bright, B1);
+        for (let i = 0; i < 2; i++) { const s = 1 + i * 1.6; blur.uniforms.t.value = B1.texture; blur.uniforms.d.value.set(s / (W >> 2), 0); pass(blur, B2); blur.uniforms.t.value = B2.texture; blur.uniforms.d.value.set(0, s / (H >> 2)); pass(blur, B1); }
+      }
+      comp.uniforms.t.value = A.texture; comp.uniforms.b.value = B1.texture; comp.uniforms.bl.value = bloomOn ? .8 : 0; pass(comp, null);
+      renderer.shadowMap.autoUpdate = true;
+    }
+  };
+})();
+
+const Q = { dpr: 1, shadows: true, bloom: true, soldiers: 1, level: store.get('q', 2) };
+const VIEW = { w: 1280, h: 720, rot: false };
+function applyQuality() {
+  const L = Q.level, dp = Math.min(window.devicePixelRatio || 1, [1, 1.35, 1.8][L]);
+  Q.dpr = window.__TEST ? 1 : dp; Q.shadows = L > 0; Q.bloom = L > 0;
+  sun.castShadow = Q.shadows; const s = L === 2 ? 2048 : 1024; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; }
+  resize();
+}
+function resize() {
+  const iw = window.innerWidth, ih = window.innerHeight, rot = ih > iw * 1.05, w = rot ? ih : iw, h = rot ? iw : ih;
+  VIEW.w = w; VIEW.h = h; VIEW.rot = rot; $('#rot').style.display = rot ? '' : 'none';
+  const app = $('#app'); app.style.width = w + 'px'; app.style.height = h + 'px'; app.style.transform = rot ? `translateX(${iw}px) rotate(90deg)` : 'none';
+  renderer.setPixelRatio(1); const rw = Math.max(16, Math.round(w * Q.dpr)), rh = Math.max(16, Math.round(h * Q.dpr));
+  renderer.setSize(rw, rh, false); post.size(rw, rh, Q.level > 0 ? 4 : 0, Q.bloom); camera.aspect = w / h; camera.updateProjectionMatrix();
+}

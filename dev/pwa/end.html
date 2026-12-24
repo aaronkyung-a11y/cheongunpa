@@ -1,0 +1,14 @@
+<script>
+(function(){
+  var ins=document.getElementById('pwIns'),shr=document.getElementById('pwShr'),msg=document.getElementById('pwMsg'),t=0,ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var app=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  function say(s){msg.textContent=s;clearTimeout(t);t=setTimeout(function(){msg.textContent=''},7000)}
+  if(app)ins.hidden=true;
+  ins.addEventListener('click',function(e){e.stopPropagation();var b=window.__bip;if(b){b.prompt();b.userChoice.then(function(r){if(r.outcome==='accepted')ins.hidden=true;window.__bip=null})}
+    else if(/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua))say('지금 보는 앱 안에서는 설치할 수 없습니다. 메뉴에서 다른 브라우저로 열어 주세요.');
+    else if(ios)say('사파리 아래쪽의 공유 단추를 누르고 "홈 화면에 추가"를 고르면 설치됩니다.');else say('브라우저 메뉴(⋮)에서 "앱 설치" 또는 "홈 화면에 추가"를 고르면 설치됩니다.')});
+  addEventListener('appinstalled',function(){ins.hidden=true;say('설치했습니다. 홈 화면에서 열 수 있습니다.')});
+  shr.addEventListener('click',function(e){e.stopPropagation();var u=location.href.split(/[?#]/)[0],d={title:'천군파 千軍破',text:'삼국지 장수가 되어 홀로 대군을 가른다. 천군파',url:u};if(navigator.share)navigator.share(d).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){say('주소를 복사했습니다. 붙여 넣어 보내세요.')},function(){say(u)});else say(u)});
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(r){if(app)setTimeout(function(){r.active&&r.active.postMessage('warm')},15000)}).catch(function(){})}
+})()
+</script>
