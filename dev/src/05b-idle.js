@@ -6,7 +6,11 @@ const IDLE = {
   lubu: { hy: -.02, tw: -16, ln: -4, wy: -30, wp: 80, gx: -.46, gy: .04, gz: .16, lm: 0, sl: 0, lx: .27, lv: -.38, lz: -.02, flx: .16, flz: .08, frx: -.17, frz: -.1, frp: 0, hw: 8, hp: -9 },
   zhaoyun: { hy: -.04, tw: -22, ln: 2, wy: -168, wp: -20, gx: -.37, gy: -.3, gz: -.04, lm: 0, sl: 0, lx: .24, lv: -.3, lz: .16, flx: .13, flz: .18, frx: -.17, frz: -.16, frp: 0, hw: 10 },
   machao: { hy: -.04, tw: -18, ln: -2, wy: -20, wp: 78, gx: -.44, gy: 0, gz: .14, lm: 0, sl: 0, lx: .26, lv: -.36, lz: .04, flx: .14, flz: .14, frx: -.17, frz: -.12, frp: 0, hw: 6, hp: -5 },
-  zhangliao: { hy: -.05, tw: -20, ln: 2, wy: -150, wp: -28, gx: -.38, gy: -.32, gz: 0, lm: 0, sl: 0, lx: .27, lv: -.32, lz: .1, flx: .14, flz: .16, frx: -.18, frz: -.16, frp: 0, hw: 8 }
+  zhangliao: { hy: -.05, tw: -20, ln: 2, wy: -150, wp: -28, gx: -.38, gy: -.32, gz: 0, lm: 0, sl: 0, lx: .27, lv: -.32, lz: .1, flx: .14, flz: .16, frx: -.18, frz: -.16, frp: 0, hw: 8 },
+  liubei: { hy: -.03, tw: -14, ln: 0, wy: -34, wp: -52, gx: -.36, gy: -.34, gz: .08, ly: 34, lp: -52, lx: .36, lv: -.34, lz: .08, flx: .15, flz: .12, frx: -.17, frz: -.12, frp: 0, hw: 6, hp: -3 },
+  caocao: { hy: -.02, tw: -14, ln: -3, wy: -28, wp: -52, gx: -.37, gy: -.32, gz: .06, lm: 0, lx: .16, lv: -.2, lz: -.2, flx: .14, flz: .1, frx: -.17, frz: -.1, frp: 0, hw: 6, hp: -7 },
+  zhouyu: { hy: -.03, tw: -20, ln: -1, wy: -40, wp: -44, gx: -.38, gy: -.3, gz: .08, lm: 0, lx: .27, lv: -.34, lz: .02, flx: .13, flz: .16, frx: -.17, frz: -.14, frp: 0, hw: 10, hp: -4 },
+  simayi: { hy: -.02, tw: -12, ln: 1, wy: -64, wp: 40, gx: -.3, gy: -.24, gz: .2, lm: 0, lx: .12, lv: -.26, lz: -.18, flx: .12, flz: .08, frx: -.14, frz: -.09, frp: 0, hw: 4, hp: 3 }
 };
 // 적장: 무기를 세워 짚고 상대를 노려본다
 const OIDLE = { pole: { hy: -.03, tw: -18, ln: -2, wy: -24, wp: 80, gx: -.44, gy: -.02, gz: .16, lm: 0, sl: 0, lx: .28, lv: -.36, lz: .02, flx: .16, flz: .12, frx: -.18, frz: -.1, frp: 0, hw: 8, hp: -4 }, sword: { hy: -.04, tw: -20, ln: 0, wy: -36, wp: -46, gx: -.36, gy: -.32, gz: .1, lm: 0, lx: .27, lv: -.36, lz: .02, flx: .15, flz: .14, frx: -.18, frz: -.12, frp: 0, hw: 10, hp: -4 } };

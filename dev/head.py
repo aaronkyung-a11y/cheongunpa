@@ -12,11 +12,14 @@ sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); nz=lambda v:v/
 LM=json.load(open(R+'/assets/head/lmo.json')); CTR=json.load(open(R+'/assets/head/ctr.json'))
 OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]
 # 사람마다 다른 값: cut 목을 자르는 높이(목 관절에서 위로 m), n 면 수, dy·s 손으로 더한 이동·크기, grey 희게 뜬 머리끝을 어둡게
-OPT=dict(guanyu=dict(hair=1),zhangfei=dict(grey=1,hair=1),zhaoyun=dict(),lubu=dict(),zhuge=dict(),diaochan=dict(od=.5,hair=1,rise=.014,bare=1),xiahou=dict(eyes=1,rise=.016),ganning=dict(grey=1,hair=1,rise=.018,bare=1),sun=dict(hair=1,bare=1),machao=dict(),zhangliao=dict(),dianwei=dict(rise=.034,warm=1,bare=1,rmax=.09,ins=.034,**{'in':.03}),offA=dict(),offB=dict(),offC=dict(),solA=dict(n=1100,hair=1,fs=1.9),liubei=dict(),caocao=dict(),huangzhong=dict(hair=1),zhouyu=dict(hair=1),simayi=dict())
+OPT=dict(guanyu=dict(hair=1),zhangfei=dict(grey=1,hair=1),zhaoyun=dict(),lubu=dict(),zhuge=dict(),diaochan=dict(od=.5,hair=1,rise=.014,bare=1),xiahou=dict(eyes=1,rise=.016),ganning=dict(grey=1,hair=1,rise=.018,bare=1),sun=dict(hair=1,bare=1),machao=dict(),zhangliao=dict(),dianwei=dict(rise=.034,warm=1,bare=1,rmax=.09,ins=.034,**{'in':.03}),offA=dict(),offB=dict(),offC=dict(),solA=dict(n=1100,hair=1,fs=1.9),liubei=dict(ins=-.004),caocao=dict(ins=.013),huangzhong=dict(hair=1,ins=.014,white=.74),zhouyu=dict(hair=1),simayi=dict(fix=[.19,0,1.492,.012,0]))
+def whiten(C,w): # 희게 뜬 백발을 회백색으로 가라앉힌다
+    if not w: return C
+    hi=C.max(-1); q=(hi-C.min(-1))/(hi+1e-3); m=(sm(.4,.62,hi)*sm(.24,.12,q))[...,None]; return (C*(1-(1-w)*m)*(1-np.array([0,.03,.08])*m)).astype(np.float32)
 def glb(k):
     j,b=read(f'{R}/assets/head/r_{k}.glb'); p=j['meshes'][0]['primitives'][0]; A=p['attributes']; f=lambda n:acc(j,b,A[n]).astype(float)
     def tex(t): i=j['images'][j['textures'][t['index']]['source']]; v=j['bufferViews'][i['bufferView']]; o=v.get('byteOffset',0); return np.asarray(Image.open(io.BytesIO(b[o:o+v['byteLength']])).convert('RGB')).astype(np.float32)/255
-    m=j['materials'][0]; pb=m['pbrMetallicRoughness']; return f('POSITION'),nz(f('NORMAL')),f('TEXCOORD_0'),acc(j,b,p['indices']).reshape(-1,3).astype(int),tex(pb['baseColorTexture']),tex(m['normalTexture']),tex(pb['metallicRoughnessTexture'])
+    m=j['materials'][0]; pb=m['pbrMetallicRoughness']; C_=tex(pb['baseColorTexture']); C_=whiten(C_,OPT[k].get('white')); return f('POSITION'),nz(f('NORMAL')),f('TEXCOORD_0'),acc(j,b,p['indices']).reshape(-1,3).astype(int),C_,tex(m['normalTexture']),tex(pb['metallicRoughnessTexture'])
 def body(k):
     j=json.load(open(f'{R}/assets/m04/{k}.json')); return j,D64(j['p'],'<i2').reshape(-1,4 if len(D64(j['p'],'<i2'))==j['n']*4 else 3)[:,:3]/32767*2.2,D64(j['uv'],'<u2').reshape(-1,2)/65535,D64(j['j'],'u1').reshape(-1,4),D64(j['w'],'u1').reshape(-1,4)/255,D64(j['i'],'<u2').reshape(-1,3).astype(int)
 def bone(jx,w,b): return (w*(jx==b)).sum(1)
@@ -49,7 +52,7 @@ def fit(k,O,Phi,Ihi):
     for s in (.16,.18,.2,.22):
         x0=np.array([s,cen[0],y1-H[:,1].max()*s,cen[2],0.]); r=minimize(cost,x0,method='Nelder-Mead',options=dict(maxiter=500,xatol=1e-4,fatol=1e-6,initial_simplex=x0+np.vstack([np.zeros(5),np.diag([.02,.01,.02,.02,.06])]))); 
         if best is None or r.fun<best.fun: best=r
-    x=best.x.copy(); o=OPT[k]; x[0]*=o.get('s',1); x[2]+=o.get('dy',0); x[3]+=o.get('dz',0); print(k,'맞춤 오차 %.1fmm'%(best.fun*1000),'크기 %.3f'%x[0],'이동',x[1:4].round(3),'고개 %.1f°'%np.degrees(x[4])); return x,ap
+    x=best.x.copy(); o=OPT[k]; x=np.array(o['fix'],float) if 'fix' in o else x; x[0]*=o.get('s',1); x[2]+=o.get('dy',0); x[3]+=o.get('dz',0); print(k,'맞춤 오차 %.1fmm'%(best.fun*1000),'크기 %.3f'%x[0],'이동',x[1:4].round(3),'고개 %.1f°'%np.degrees(x[4])); return x,ap
 def make(k):
     o=OPT[k]; O=body(k); jb,Pb,Ub,jx,wb,Ib=O; P,N,U,I,C,NM,MR=glb(k); ctr=np.array(CTR[k]); lm=np.array(LM[k]); L=np.c_[(lm[:,0]*2-1)*1.05+ctr[0],(1-lm[:,1]*2)*1.05+ctr[1]] # 정면에서 본 이목구비 자리(원래 크기)
     x,ap=fit(k,O,P,I); c,s=np.cos(x[4]),np.sin(x[4]); rot=lambda V:np.c_[V[:,0],V[:,1]*c-V[:,2]*s,V[:,1]*s+V[:,2]*c]
