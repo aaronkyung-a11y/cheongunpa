@@ -1,19 +1,19 @@
 // ───────────────────────── 11e. 이야기: 장(章)마다의 싸움 ─────────────────────────
 const CHP = {
-  ch01: { A: 'shu', off: ['zhangbao', 'zhangliang'], boss: 'zhangjiao', pal: 'guanyu', ev: 'magic', rec: 1, w: '진 세 곳을 빼앗고 장각을 쳐라' },
-  ch02: { A: 'ally', off: ['xurong', 'lijue'], boss: 'lubu', pal: 'zhangfei', ev: 'duel', rec: 2, soul: 'fire', w: '술이 식기 전에 화웅을 베고, 여포를 막아라' },
-  ch03: { A: 'shu', off: ['xurong', 'lijue', 'niufu'], boss: 'dongzhuo', pal: 'lubu', rec: 4, w: '여포와 함께 대장기를 꺾고 동탁을 쳐라' },
-  ch04: { A: 'wei', off: ['zhangxiu', 'leixu', 'zhangxian'], boss: 'huche', pal: 'xiahou', rec: 5, soul: 'wind', w: '주공이 빠져나갈 때까지 문을 지켜라' },
-  ch05: { A: 'wei', off: ['weixu'], boss: 'gaoshun', pal: 'lidian', ev: 'eye', rec: 6, w: '진 세 곳을 빼앗고 고순을 쳐라' },
-  ch06: { A: 'lv', off: ['lidian', 'yuejin', 'xuchu'], boss: 'guanyu', pal: 'zhangliao', ride: 1, ev: 'betray', rec: 8, soul: 'ice', w: '적토마를 타고 세 겹 포위망을 뚫어라' },
-  ch07: { A: 'wei', k: 'hunt', off: ['chunyu', 'zhanghe'], tgt: 'yanliang', boss: 'wenchou', pal: 'zhangliao', ride: 1, rec: 9, w: '대군을 가르고 일산 아래의 안량을 베어라' },
-  ch08: { A: 'shu', k: 'rescue', off: ['caoren', 'xuchu'], tgt: 'xiahouen', boss: 'zhanghe', late: 'zhangfei', ride: 1, rec: 11, soul: 'bolt', w: '우물가의 아두를 찾아 다리 남쪽으로 돌아와라' },
-  ch09: { A: 'wu', off: ['zhanghe', 'caoren'], boss: 'xiahou', pal: 'ganning', ev: 'wind', rec: 12, w: '불타는 강가에서 조조군의 진을 빼앗아라' },
-  ch10: { A: 'shu', k: 'chase', off: ['caohong'], tgt: 'caocao', boss: 'xuchu', pal: 'pangde', ride: 1, song: 'march', rec: 14, w: '말을 몰아 달아나는 조조를 쫓아라' },
-  ch11: { A: 'wu', off: ['yuejin', 'lidian'], boss: 'zhangliao', ride: 1, ev: 'sleep', cavA: 1, rec: 15, w: '잠든 진영을 덮쳐 대장기 네 개를 꺾어라' },
-  ch12: { A: 'wei', off: ['lingtong', 'panzhang', 'zhoutai'], boss: 'sunquan', pal: 'lidian', rec: 17, w: '대장기를 꺾고 손권에게 닿아라' },
-  ch13: { A: 'shu', off: ['machong', 'zhuran', 'panzhang'], boss: 'lvmeng', pal: 'guanping', rec: 19, w: '눈 속의 세 겹 포위망을 뚫고 북쪽으로' },
-  ch14: { A: 'shu', off: ['guohuai', 'zhanghe', 'simazhao'], boss: 'simayi', pal: 'jiangwei', rec: 22, w: '일곱 등불이 꺼지기 전에 적을 막아라' }
+  ch01: { A: 'shu', b: [0.8, 0.86], off: ['zhangbao', 'zhangliang'], boss: 'zhangjiao', pal: 'guanyu', ev: 'magic', rec: 1, w: '진 세 곳을 빼앗고 장각을 쳐라' },
+  ch02: { A: 'ally', b: [0.7, 0.88], off: ['xurong', 'lijue'], boss: 'lubu', pal: 'zhangfei', ev: 'duel', rec: 2, soul: 'fire', w: '술이 식기 전에 화웅을 베고, 여포를 막아라' },
+  ch03: { A: 'shu', b: [0.68, 0.92], off: ['xurong', 'lijue', 'niufu'], boss: 'dongzhuo', pal: 'lubu', rec: 4, w: '여포와 함께 대장기를 꺾고 동탁을 쳐라' },
+  ch04: { A: 'wei', b: [1.1, 1], off: ['zhangxiu', 'leixu', 'zhangxian'], boss: 'huche', pal: 'xiahou', rec: 5, soul: 'wind', w: '주공이 빠져나갈 때까지 문을 지켜라' },
+  ch05: { A: 'wei', b: [1.02, 1], off: ['weixu'], boss: 'gaoshun', pal: 'lidian', ev: 'eye', rec: 6, w: '진 세 곳을 빼앗고 고순을 쳐라' },
+  ch06: { A: 'lv', b: [1.35, 1.1], off: ['lidian', 'yuejin', 'xuchu'], boss: 'guanyu', pal: 'zhangliao', ride: 1, ev: 'betray', rec: 8, soul: 'ice', w: '적토마를 타고 세 겹 포위망을 뚫어라' },
+  ch07: { A: 'wei', b: [1.15, 1.1], k: 'hunt', off: ['chunyu', 'zhanghe'], tgt: 'yanliang', boss: 'wenchou', pal: 'zhangliao', ride: 1, rec: 9, w: '대군을 가르고 일산 아래의 안량을 베어라' },
+  ch08: { A: 'shu', b: [1.2, 1.05], k: 'rescue', off: ['caoren', 'xuchu'], tgt: 'xiahouen', boss: 'zhanghe', late: 'zhangfei', ride: 1, rec: 11, soul: 'bolt', w: '우물가의 아두를 찾아 다리 남쪽으로 돌아와라' },
+  ch09: { A: 'wu', b: [0.72, 0.95], off: ['zhanghe', 'caoren'], boss: 'xiahou', pal: 'ganning', ev: 'wind', rec: 12, w: '불타는 강가에서 조조군의 진을 빼앗아라' },
+  ch10: { A: 'shu', b: [0.95, 1], k: 'chase', off: ['caohong'], tgt: 'caocao', boss: 'xuchu', pal: 'pangde', ride: 1, song: 'march', rec: 14, w: '말을 몰아 달아나는 조조를 쫓아라' },
+  ch11: { A: 'wu', b: [1.4, 1.12], off: ['yuejin', 'lidian'], boss: 'zhangliao', ride: 1, ev: 'sleep', cavA: 1, rec: 15, w: '잠든 진영을 덮쳐 대장기 네 개를 꺾어라' },
+  ch12: { A: 'wei', b: [1.4, 1.1], off: ['lingtong', 'panzhang', 'zhoutai'], boss: 'sunquan', pal: 'lidian', rec: 17, w: '대장기를 꺾고 손권에게 닿아라' },
+  ch13: { A: 'shu', b: [1, 1], off: ['machong', 'zhuran', 'panzhang'], boss: 'lvmeng', pal: 'guanping', rec: 19, w: '눈 속의 세 겹 포위망을 뚫고 북쪽으로' },
+  ch14: { A: 'shu', b: [1.35, 1.1], off: ['guohuai', 'zhanghe', 'simazhao'], boss: 'simayi', pal: 'jiangwei', rec: 22, w: '일곱 등불이 꺼지기 전에 적을 막아라' }
 };
 const mmss = t => { t = Math.max(0, Math.ceil(t)); return `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}`; };
 Object.assign(G, {

@@ -91,6 +91,7 @@ const post = (() => {
       const o = { type: THREE.HalfFloatType, depthBuffer: false }, bw = Math.max(8, w >> 2), bh = Math.max(8, h >> 2);
       B1 = new THREE.WebGLRenderTarget(bw, bh, o); B2 = new THREE.WebGLRenderTarget(bw, bh, o); comp.uniforms.asp.value = w / h; comp.uniforms.px.value.set(1 / w, 1 / h);
     },
+    warm() { renderer.setRenderTarget(A); try { renderer.compile(scene, camera); } catch (e) { } renderer.setRenderTarget(null); }, // 처음 나올 때 멈칫하지 않게 셰이더를 미리 만든다
     render() {
       renderer.setRenderTarget(A); renderer.clear(); renderer.render(scene, camera);
       renderer.shadowMap.autoUpdate = false;
@@ -104,7 +105,7 @@ const post = (() => {
   };
 })();
 
-const Q = { dpr: 1, res: 1, shadows: true, bloom: true, soldiers: 1, level: store.get('q', 2) };
+const Q = { dpr: 1, res: 1, shadows: true, bloom: true, soldiers: 1, level: store.get('q', window.matchMedia && matchMedia('(pointer:coarse)').matches && ((navigator.hardwareConcurrency || 8) <= 6 || (navigator.deviceMemory || 8) <= 4) ? 1 : 2) }; { const a = store.get('qa', null); if (a && store.get('q', null) == null) { Q.level = a.l; Q.res = a.r; } } // 지난번에 맞춰 둔 화질에서 시작한다
 const VIEW = { w: 1280, h: 720, rot: false };
 function applyQuality() {
   const L = Q.level, dp = Math.min(window.devicePixelRatio || 1, [1.25, 1.6, 2][L]);

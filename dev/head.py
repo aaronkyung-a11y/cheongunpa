@@ -12,7 +12,7 @@ sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); nz=lambda v:v/
 LM=json.load(open(R+'/assets/head/lmo.json')); CTR=json.load(open(R+'/assets/head/ctr.json'))
 OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]
 # 사람마다 다른 값: cut 목을 자르는 높이(목 관절에서 위로 m), n 면 수, dy·s 손으로 더한 이동·크기, grey 희게 뜬 머리끝을 어둡게
-OPT=dict(guanyu=dict(hair=1),zhangfei=dict(grey=1,hair=1),zhaoyun=dict(),lubu=dict(),zhuge=dict(),diaochan=dict(od=.5,hair=1,rise=.014,bare=1),xiahou=dict(eyes=1,rise=.016),ganning=dict(grey=1,hair=1,rise=.018,bare=1),sun=dict(hair=1,bare=1),machao=dict(),zhangliao=dict(),dianwei=dict(rise=.034,warm=1,bare=1,rmax=.09,ins=.034,**{'in':.03}),offA=dict(),offB=dict(),offC=dict(),solA=dict(n=1100,hair=1,fs=1.9))
+OPT=dict(guanyu=dict(hair=1),zhangfei=dict(grey=1,hair=1),zhaoyun=dict(),lubu=dict(),zhuge=dict(),diaochan=dict(od=.5,hair=1,rise=.014,bare=1),xiahou=dict(eyes=1,rise=.016),ganning=dict(grey=1,hair=1,rise=.018,bare=1),sun=dict(hair=1,bare=1),machao=dict(),zhangliao=dict(),dianwei=dict(rise=.034,warm=1,bare=1,rmax=.09,ins=.034,**{'in':.03}),offA=dict(),offB=dict(),offC=dict(),solA=dict(n=1100,hair=1,fs=1.9),liubei=dict(),caocao=dict(),huangzhong=dict(hair=1),zhouyu=dict(hair=1),simayi=dict())
 def glb(k):
     j,b=read(f'{R}/assets/head/r_{k}.glb'); p=j['meshes'][0]['primitives'][0]; A=p['attributes']; f=lambda n:acc(j,b,A[n]).astype(float)
     def tex(t): i=j['images'][j['textures'][t['index']]['source']]; v=j['bufferViews'][i['bufferView']]; o=v.get('byteOffset',0); return np.asarray(Image.open(io.BytesIO(b[o:o+v['byteLength']])).convert('RGB')).astype(np.float32)/255

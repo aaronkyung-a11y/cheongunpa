@@ -21,6 +21,7 @@ function loadModel(k) {
     } catch (e) { m.p = null; m.ok = 0; return null; }
   })();
 }
+const modelOk = id => { const k = LOOK(id).model; return !k || !!(MD[k] && MD[k].ok); };
 function trimModels(keep) { const L = Object.values(MD).filter(m => m.ok && !keep.includes(m.k)).sort((a, b) => a.used - b.used); while (L.length > 3) { const m = L.shift(); m.geo.dispose(); for (const t of [m.c, m.n, m.r]) t && t.dispose(); if (m.h) { m.h.geo.dispose(); m.h.body.dispose(); m.h.c.dispose(); m.h.n.dispose(); m.h.r.dispose(); } delete MD[m.k]; } }
 // 피부: 빛이 살갗 속으로 번져 그늘 경계가 붉고 부드럽다. 눈: 젖은 광택과 눈빛, 눈꺼풀(uBl 0 뜸 ~ 1 감음)
 const SKIN = {
