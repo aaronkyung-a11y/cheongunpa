@@ -3,13 +3,32 @@ const INP = { x: 0, y: 0, z: 0, jx: 0, jy: 0, keys: {}, look: 0 };
 const CAM = { yaw: PI, pit: .33, dist: 7.6, man: 0, snap: 1, p: new V3(), sh: 0, mode: 'menu', fov: 56, t: 0 };
 const el = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
 const pop = e => { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
+// 긴 대사 나누기: 조금 넘치면 글자를 살짝 줄여 한 줄에, 많이 넘치면 쉼표나 낱말 사이에서 고른 길이로 나눈다
+const FIT = {
+  g: null, cut: '，。！？；：、…—,.!?;:',
+  brk(t, zh) { const B = []; for (let i = 1; i < t.length; i++) { const a = t[i - 1], b = t[i]; if (zh) { if (this.cut.includes(b) || '”’》」）'.includes(b) || '“‘《「（'.includes(a)) continue; B.push([i, i, this.cut.includes(a) ? 0 : .5]); } else if (b === ' ') B.push([i, i + 1, this.cut.includes(a) ? 0 : .045]); } return B; },
+  split(t, max, w, zh) {
+    const W = w(t); if (W <= max) return [t]; const B = [[0, 0, 0], ...this.brk(t, zh), [t.length, t.length, 0]];
+    for (let n = Math.max(2, Math.ceil(W / max)); n < 6; n++) { // n줄로 나누는 길 가운데 가장 고른 것
+      const m = W / n; let C = B.map((_, i) => i ? null : { c: 0, p: null, i: 0 });
+      for (let k = 1; k <= n; k++) { const D = B.map(() => null); for (let j = 1; j < B.length; j++) { if (k === n ? j < B.length - 1 : j === B.length - 1) continue; for (let i = 0; i < j; i++) { if (!C[i]) continue; const x = w(t.slice(B[i][1], B[j][0])); if (x > max) continue; const c = C[i].c + ((x - m) / max) ** 2 + B[j][2]; if (!D[j] || c < D[j].c) D[j] = { c, p: C[i], i: j }; } } C = D; }
+      let e = C[B.length - 1]; if (!e) continue; const L = []; while (e.p) { L.unshift(t.slice(B[e.p.i][1], B[e.i][0])); e = e.p; } return L;
+    } return [t];
+  },
+  set(e, t, zh = 0) {
+    e.style.fontSize = ''; e.style.whiteSpace = ''; if (!t) { e.textContent = ''; return; } const cs = getComputedStyle(e), max = e.clientWidth - 2; if (max < 40) { e.textContent = t; return; } const g = this.g || (this.g = document.createElement('canvas').getContext('2d')), fs = parseFloat(cs.fontSize), ls = parseFloat(cs.letterSpacing) || 0; g.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`; const w = s => g.measureText(s).width + ls * s.length;
+    const W = w(t); let k = 1, L = [t]; if (W > max) { if (W * .88 <= max) k = max / W; else { L = this.split(t, max, w, zh); const q = this.split(t, max / .88, w, zh); if (q.length < L.length || q.length === L.length && this.pen(q, zh) < this.pen(L, zh)) { L = q; k = Math.min(1, max / Math.max(...q.map(w))); } const v = L.map(w); if (Math.min(...v) < Math.max(...v) * .4 && W * .72 <= max) { L = [t]; k = max / W; } } }
+    if (k < 1) e.style.fontSize = Math.floor(fs * k * 20) / 20 + 'px'; e.style.whiteSpace = 'nowrap'; e.replaceChildren(...L.flatMap((s, i) => i ? [document.createElement('br'), s] : [s])); const sw = e.scrollWidth; if (sw > e.clientWidth + 1) e.style.fontSize = Math.floor(fs * k * e.clientWidth / sw * 20) / 20 + 'px';
+  },
+  pen(L, zh) { let n = 0; for (let i = 0; i < L.length - 1; i++) if (!this.cut.includes(L[i].slice(-1))) n++; return zh ? n : 0; }
+};
 const UI = {
   scr(n) { this.flat = ['home', 'tl', 'camp', 'st', 'rec', 'co'].includes(n); if (!this.flat || n !== 'st') { const m = { title: 'title', home: 'camp', tl: 'camp', camp: 'camp', sel: 'camp', stg: 'camp', co: 'camp' }[n]; if (m && AU.ctx) MUS.play(m); } for (const s of ['title', 'home', 'tl', 'camp', 'st', 'sel', 'stg', 'hud', 'pause', 'res', 'rec', 'co']) $('#' + s).classList.toggle('on', s === n || (n === 'pause' && s === 'hud')); this.cur = n; },
   toast(t) { if (!t) return; const e = $('#toast'); e.textContent = t; e.style.opacity = 1; this.tE = performance.now() + 2300; clearTimeout(this.tT); this.tT = setTimeout(() => e.style.opacity = 0, 2300); },
   mission(t) { const e = $('#mis'); e.textContent = this.mt = t; pop(e); }, big(t, h, sm) { const e = $('#big'); if (sm && e.classList.contains('on') && !e.classList.contains('sm') && performance.now() - this.bT < 1900) return; this.bT = performance.now(); e.classList.toggle('sm', !!sm); e.children[0].textContent = h; e.children[1].textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
   ko(n) { const b = $('#ko b'); b.textContent = n; pop(b); }, mile(n) { this.big(`${n}명 격파`, '破', 1); }, hit() { if (G.combo < 5) return; const e = $('#cmb'); e.style.opacity = 1; e.children[0].textContent = G.combo; const T = G.combo >= 500 ? 3 : G.combo >= 200 ? 2 : G.combo >= 60 ? 1 : 0; if (this.cbT !== T) { this.cbT = T; e.dataset.t = T; } pop(e.children[0]); },
   bars(v) { $('#bars').classList.toggle('on', !!v); },
-  line(name, zh, d = 2, ko = '', c = '') { const e = $('#sub'); e.children[0].textContent = ko && name ? name : ''; e.children[1].textContent = ko ? zh : ''; e.children[2].textContent = ko || zh; e.style.setProperty('--tc', c || '#b9a77c'); e.classList.add('on'); e.classList.toggle('nar', !ko); clearTimeout(this.lT); this.lT = setTimeout(() => e.classList.remove('on'), d * 1000); },
+  line(name, zh, d = 2, ko = '', c = '') { const e = $('#sub'); e.children[0].textContent = ko && name ? name : ''; e.style.setProperty('--tc', c || '#b9a77c'); e.classList.add('on'); e.classList.toggle('nar', !ko); FIT.set(e.children[1], ko ? zh : '', 1); FIT.set(e.children[2], ko || zh); clearTimeout(this.lT); this.lT = setTimeout(() => e.classList.remove('on'), d * 1000); },
   foeName(f, d) { const e = $('#stage'); e.children[0].textContent = f.L.cn; e.children[1].textContent = `${f.boss ? '총대장' : '적장'} ${f.L.ko}`; e.children[2].textContent = ''; e.style.animationDuration = d + 's'; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
   stage(St) { const e = $('#stage'); e.style.animationDuration = ''; e.children[0].textContent = St.han; e.children[1].textContent = `${St.yr} · ${St.ko}`; e.children[2].textContent = G.cp ? G.cp.w : St.goal; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
   just() { this.toast('간파! 다음 일격은 회심'); }, crit(t, k, big, blue) { const e = $('#crt'), x = clamp(IMP.x, .3, .62), y = clamp(1 - IMP.y - .2, .16, .5); e.children[0].textContent = t; e.children[1].textContent = k; e.className = big ? 'bg' : ''; if (blue) e.classList.add('bl'); e.style.left = x * 100 + '%'; e.style.top = y * 100 + '%'; void e.offsetWidth; e.classList.add('on'); }, nope(b) { const e = $('#b_' + (b === 'u' ? 'ult' : b)); e.classList.remove('nope'); void e.offsetWidth; e.classList.add('nope'); }, skill() { },
