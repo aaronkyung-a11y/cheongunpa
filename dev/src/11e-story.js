@@ -20,9 +20,10 @@ Object.assign(G, {
   pals: [],
   // 장수의 이야기 대사 0·1·2
   tell(i, at = 0) { if (!this.ch) return; const k = 't' + i; if (this.evd[k]) return; this.evd[k] = 1; const go = () => { if (this.on || this.over) VO.ext(this.P, this.ch.li + i); }; at ? FX.after(at, go) : go(); },
-  foeSay(f, at = .25) { if (this.ch && LCH[f.id] === this.ch.id && LINES[f.id] && LINES[f.id][7]) { VO.line(f, 7, at, .95, 1); return; } if (LINES[f.id]) { VO.foe(f, 0, at); return; } if (this.ch && FLINE && Object.values(FLINE).some(L => L.some(l => l[2] === f.id))) { VO.fext(f.id, at); return; } VO.foe(f, 0, at); },
+  foeSay(f, at = .25) { if (this.ch && VO.tk(`${this.ch.id}.${f.id}`, f.L.ko, f.L.tint, at)) return; if (this.ch && LCH[f.id] === this.ch.id && LINES[f.id] && LINES[f.id][7]) { VO.line(f, 7, at, .95, 1); return; } if (LINES[f.id]) { VO.foe(f, 0, at); return; } if (this.ch && FLINE && Object.values(FLINE).some(L => L.some(l => l[2] === f.id))) { VO.fext(f.id, at); return; } VO.foe(f, 0, at); },
   pal(id, x, z) { const f = new Actor(id, 0, 0); f.maxhp = f.hp = 900; f.pmax = f.poise = 120; f.pos.set(x, 0, z); f.yaw = PI; f.pal = 1; f.atk *= .8; f.ai = { t: 1, side: 1, sp: rand(5, 9) }; f.tag = UI.tag(f); f.tag.classList.add('pal'); this.pals.push(f); return f; },
   palBrain(f, dt) {
+    if (f.vip) return this.vipBrain(f, dt);
     const P = this.P, a = f.ai; f.ix = f.iz = 0; f.face = null; f.hp = Math.min(f.maxhp, f.hp + dt * 14); if (f.st === 'move') { if (f.next && f.mt >= f.mv.c) { const n = f.next; f.next = null; n(); } else if (f.mv.steer && a.T) { const y = Math.atan2(a.T.x - f.pos.x, a.T.z - f.pos.z); f.ix = Math.sin(y); f.iz = Math.cos(y); } return; } if (f.st !== 'free') { f.next = null; return; }
     a.t -= dt; a.sp -= dt; a.k = (a.k || 0) - dt; if (a.k <= 0) { a.k = .4; let b = null, bd = 34; for (const o of this.foes) if (!isDead(o) && !o.flee) { const d = hyp(o.pos.x - f.pos.x, o.pos.z - f.pos.z) * .7; if (d < bd) { bd = d; b = o.pos; } } bd = Math.min(bd, 15); for (const s of this.S) if (s.on && s.hp > 0 && s.team === 1 && s.st !== 'down') { const d = hyp(s.x - f.pos.x, s.z - f.pos.z); if (d < bd) { bd = d; b = s; } } a.T = b; }
     const far = hyp(P.pos.x - f.pos.x, P.pos.z - f.pos.z); if (far > 46) { const q = CAM.yaw + PI; f.pos.set(P.pos.x + Math.sin(q + .4) * 13, 0, P.pos.z + Math.cos(q + .4) * 13); this.bound(f.pos, .5); return; } const T = far > 26 ? null : a.T; if (!T) { const sx = P.pos.x + Math.cos(P.yaw) * 3.2 * a.side, sz = P.pos.z - Math.sin(P.yaw) * 3.2 * a.side; if (hyp(sx - f.pos.x, sz - f.pos.z) > 2.4) { const y = Math.atan2(sx - f.pos.x, sz - f.pos.z), s = far > 8 ? 1 : .6; f.ix = Math.sin(y) * s; f.iz = Math.cos(y) * s; } return; }
@@ -32,10 +33,11 @@ Object.assign(G, {
   palsUp(dt) { this.coopTick(dt, dt); for (const f of this.pals) { if (this.intro) f.ix = f.iz = 0; else this.palBrain(f, dt); f.update(dt); } },
   // 이야기 싸움의 시작
   storyBegin() {
-    const c = this.cp, P = this.P; if (c.ride && HORSE.ok) P.callHorse(1); if (c.cavA) this.squad(0, 0, 57, 9, { r: 6, kind: 'cav', yaw: PI }); if (c.ev === 'sleep') this.sleep = 14; UI.mission(c.w);
+    const c = this.cp, P = this.P; if (c.ride && HORSE.ok) P.callHorse(1); if (c.cavA) this.squad(0, 0, 57, 9, { r: 6, kind: 'cav', yaw: PI }); if (c.ev === 'sleep') this.sleep = 14; if (c.ev === 'beacon') this.beaconBegin(); UI.mission(c.w);
   },
   storyOpen() { const c = this.cp, id = this.ch.id; if (id === 'ch03' || id === 'ch13') this.tell(1, 5); if (id === 'ch11') this.tell(1, 2); if (c.ev === 'duel') FX.after(1.2, () => { if (!this.on) return; const f = this.officer('huaxiong', 0, this.P.pos.z - 24); this.duel = { f, t: 75 }; }); },
   storyTick(raw, dt) {
+    this.tick4(raw, dt);
     const c = this.cp, P = this.P, E = this.evd; if (this.over) return;
     if (this.duel && !this.duel.done) { const q = this.duel; if (!this.intro) q.t -= raw; if (q.t > 0) this.hud = `술이 식기까지 ${mmss(q.t)}`; else if (!q.cold) { q.cold = 1; UI.toast('술이 식었다'); this.hud = ''; } }
     if (c.ev === 'magic') { const f = this.foes.find(f => f.id === 'zhangbao'), on = f && !isDead(f) && !this.intro; if (on && !E.mg) { E.mg = 1; UI.big('장보의 요술이 하늘을 덮는다', '妖'); this.tell(1, 1.4); SFX.play('thunder', .8, .8, { rev: .5 }); } if (scene.fog) { scene.fog.far = damp(scene.fog.far, on ? 40 : W.S.fogR[1], .8, dt); } if (on) { this.mgT = (this.mgT || 1) - dt; if (this.mgT <= 0) { this.mgT = rand(.7, 1.3); const a = rnd() * TAU, r = rand(0, 7), x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r; FX.ring(x, .15, z, 2.6, { c: '#ffd24a', d: .8, w: .8, from: .4 }); FX.after(.85, () => { if (!this.on || this.over) return; FX.bolt(x + rand(-2, 2), 18, z + rand(-2, 2), x, 0, z, .7, '#ffe06a', .3); FX.quake(x, z, 1.6, '#ffc83a'); SFX.play('thunder', .35, 1.4, { gap: .15 }); if (hyp(P.pos.x - x, P.pos.z - z) < 2.4) this.hitP(null, 24, rnd() * TAU, { heavy: 1, k: 5 }); }); } } }

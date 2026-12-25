@@ -193,6 +193,10 @@ offi('chengong', { ko: '진궁', cn: '陳宮', fac: '군웅', wp: 'sword', style
 offi('chunyu', { ko: '순우경', cn: '淳于瓊', fac: '군웅', wp: 'dao', style: 'sword', model: 'offA', armor: { main: '#7a6434', sub: '#4a3c20', trim: '#c8a850', cloth: '#7a5a1e' }, tint: '#ffc85a' });
 offi('xiahouen', { ko: '하후은', cn: '夏侯恩', fac: '위', wp: 'sword', style: 'sword', model: 'offC', armor: { main: '#3a4664', sub: '#28324c', trim: '#b8b48a', cloth: '#24386a' }, tint: '#8ac8ff', stat: { spd: 1.08 } });
 offi('caocao', { ko: '조조', cn: '曹操', fac: '위', wp: 'sword', style: 'sword', h: 1.05, model: 'offA', armor: { main: '#5a2020', sub: '#3a1618', trim: '#d8b050', cloth: '#a01c1a' }, tint: '#ff5a3a', stat: { atk: 1.05, hp: 130, spd: 1.1 } });
+offi('zhonghui', { ko: '종회', cn: '鍾會', fac: '위', wp: 'sword', style: 'sword', h: 1.06, model: 'offC', armor: { main: '#33304e', sub: '#201e34', trim: '#c4b48a', cloth: '#3a1e52' }, tint: '#b48aff', stat: { atk: 1.16, hp: 118, spd: 1.08 } });
+offi('dengai', { ko: '등애', cn: '鄧艾', fac: '위', wp: 'guandao', h: 1.05, model: 'offB', armor: { main: '#4a4a44', sub: '#33332e', trim: '#a89a78', cloth: '#2c4a3a' }, tint: '#9adfb0', stat: { atk: 1.1, hp: 116 } });
+offi('huli', { ko: '호열', cn: '胡烈', fac: '위', wp: 'spear', model: 'offA', armor: { main: '#3a4664', sub: '#28324c', trim: '#a8a48a', cloth: '#24386e' }, tint: '#8ab4ff' });
+offi('huangfu', { ko: '황보숭', cn: '皇甫嵩', fac: '군웅', wp: 'guandao', h: 1.05, model: 'offA', armor: { main: '#5a2a22', sub: '#3a1c18', trim: '#c4a45a', cloth: '#6a1c1a' }, tint: '#ff8a5a', stat: { hp: 116 } });
 offi('capA', { ko: '수비대장', cn: '守將', fac: '군웅', wp: 'guandao', model: 'offA', armor: { main: '#4a4448', sub: '#2c282c', trim: '#a8925a', cloth: '#5e1218' }, tint: '#ffb06a' });
 offi('capB', { ko: '수비대장', cn: '守將', fac: '군웅', wp: 'dao', style: 'sword', h: 1.06, model: 'offB', armor: { main: '#4a4448', sub: '#2c282c', trim: '#a8925a', cloth: '#5e1218' }, tint: '#ffb06a' });
 offi('capC', { ko: '수비대장', cn: '守將', fac: '군웅', wp: 'spear', model: 'offC', armor: { main: '#4a4448', sub: '#2c282c', trim: '#a8925a', cloth: '#5e1218' }, tint: '#ffb06a' });

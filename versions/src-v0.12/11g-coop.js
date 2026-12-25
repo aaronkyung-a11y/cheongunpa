@@ -1,0 +1,13 @@
+// ───────────────────────── 11g. 함께 싸우는 장수와 협동 공격 ─────────────────────────
+// 고른 장수와 짝이 되는 장수들(앞에 있을수록 먼저). 적으로 나오는 장수는 뺀다
+const MATE = { zhaoyun: ['zhangfei', 'guanyu', 'machao', 'zhuge'], guanyu: ['zhangfei', 'zhaoyun', 'machao'], zhangfei: ['guanyu', 'zhaoyun', 'machao'], zhuge: ['zhaoyun', 'machao', 'zhangfei'], machao: ['zhangfei', 'zhaoyun', 'guanyu'], xiahou: ['zhangliao', 'dianwei'], zhangliao: ['xiahou', 'dianwei'], dianwei: ['xiahou', 'zhangliao'], ganning: ['sun', 'zhuge', 'zhaoyun'], sun: ['ganning', 'zhaoyun', 'zhuge'], lubu: ['diaochan', 'zhangliao'], diaochan: ['lubu', 'zhangliao'] };
+Object.assign(G, {
+  matesOf(cfg, off, boss) { const n = cfg.mode === 'rush' || store.get('q', 2) < 1 ? 1 : 2, L = (MATE[cfg.hero] || []).filter(h => h !== boss && !off.includes(h)); return L.slice(0, n); },
+  // 곁에 세운다: 왼쪽, 오른쪽
+  matesIn(L, z) { L.forEach((id, i) => { const f = this.pal(id, i ? -3.4 : 3.4, z + 1.2); f.ai.side = i ? -1 : 1; if (HEROES[id]) { f.atk = f.L.stat.atk * SV.atm(this.P.lv || 1) * SV.wmul(this.P.wl || 0) * .5; f.mate = 1; } }); this.cg = 35; this.palHud(); },
+  mateJoin(id, say) { if (this.pals.some(p => p.id === id)) return; const P = this.P.pos, q = CAM.yaw + PI, f = this.pal(id, P.x + Math.sin(q) * 11, P.z + Math.cos(q) * 11); f.atk = f.L.stat.atk * SV.atm(this.P.lv || 1) * SV.wmul(this.P.wl || 0) * .5; f.mate = 1; this.bound(f.pos, .5); UI.big(`${f.L.ko}${(f.L.ko.charCodeAt(f.L.ko.length - 1) - 0xAC00) % 28 ? '이' : '가'} 달려왔다`, '援'); SFX.horn(null, .9); this.squad(0, f.pos.x, f.pos.z, 8, { r: 3, hur: 1, yaw: PI }); this.palHud(); FX.after(1.2, () => this.on && !this.over && VO.line(f, 1, 0, 1, 1)); },
+  palHud() { $('#pals').innerHTML = this.pals.map(f => `<div><i class="br">${f.L.cn[0]}</i><span class="hd">${f.L.ko}</span><div class="bar1"><i></i></div></div>`).join(''); this.phE = [...$('#pals').children]; $('#b_co').classList.toggle('no', !this.pals.some(p => p.mate)); },
+  coopTick(raw, dt) {
+    const M = this.pals.filter(p => p.mate); if (!M.length) return; if (!this.over && !this.intro) this.cg = Math.min(100, (this.cg || 0) + dt * 1.25 * (this.en ? 1 + .5 * (this.en.b.coop || 0) : 1)); this.hudP = (this.hudP || 0) - raw; if (this.hudP <= 0) { this.hudP = .15; this.pals.forEach((f, i) => { const e = this.phE && this.phE[i]; if (e) e.querySelector('.bar1 i').style.transform = `scaleX(${clamp(f.hp / f.maxhp)})`; }); const b = $('#b_co'), r = this.cg >= 100; b.children[2].style.setProperty('--p', (100 - this.cg) + '%'); if (b._r !== r) { b._r = r; b.classList.toggle('rdy', r); if (r) { SFX.pluck(64, .4); SFX.pluck(71, .4, .08); SFX.pluck(76, .4, .16); if (!store.get('hint4', 0)) { store.set('hint4', 1); UI.toast('協 단추를 누르면 함께 싸우는 장수와 협동 공격'); } } } }
+  }
+});

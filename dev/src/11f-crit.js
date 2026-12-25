@@ -3,7 +3,7 @@ Object.assign(G, {
   // 0 보통 / 1 회심 / 2 파훼(기술을 쓰려는 적장을 강하게 때려 끊음)
   critRoll(A, h, x, z) {
     if (h.ns || h.tram || !(h.d > 0)) return 0; if (h.d > 13) for (const f of this.foes) if (f.tele > 0 && f.ai && f.ai.pend && f.st === 'free' && hyp(f.pos.x - x, f.pos.z - z) < h.r + .8) return 2;
-    if (A.sure > 0) return 1; if (this.crT > 0) return 0; const mul = h.h < .028, p = (.075 + (h.d > 20 ? .11 : 0) + Math.min(.08, this.combo / 4000) + (this.last_ ? .07 : 0) + (A.buff.rage > 0 ? .08 : 0) + Math.min(.08, (A.wl || 0) * .002)) * (mul ? .3 : 1); return rnd() < p ? 1 : 0;
+    if (A.sure > 0) return 1; if (this.crT > 0) return 0; const mul = h.h < .028, p = (.075 + (h.d > 20 ? .11 : 0) + Math.min(.08, this.combo / 4000) + (this.last_ ? .07 : 0) + (A.buff.rage > 0 ? .08 : 0) + Math.min(.08, (A.wl || 0) * .002) + (this.en && A.isP ? .06 * (this.en.b.crit || 0) : 0)) * (mul ? .3 : 1); return rnd() < p ? 1 : 0;
   },
   critHit(A, h, cr, n, kills, off, x, z, o) {
     const many = !cr && kills >= 9 && this.crT <= 0 && !A.busyU; if (!cr && !many) return; const y = (o ? o.pos.y : 0) + 1.2, dir = Math.atan2(x - A.pos.x, z - A.pos.z), big = off || cr > 1 || h.d > 20; A.sure = 0; this.crT = many ? 2.6 : A.busyU ? 1.6 : 1.1;
