@@ -39,6 +39,7 @@ Object.assign(Actor.prototype, {
     const P = this, b = P.buf, m = P.mv, R = P.ride, can = P.st === 'free' || (m && P.mt >= m.c); if (R.in > 0) return true;
     if (b === 'ride') { P.buf = null; P.unhorse(); P.vy = 4.5; P.pos.y += .02; P.dash = .25; P.dyaw = P.yaw; return true; }
     if (b === 's1' || b === 's2' || b === 'ult') { const ok = b === 'ult' ? P.gauge >= 100 : (b === 's1' ? P.cd1 : P.cd2) <= 0; if (ok) { P.unhorse(); return false; } P.buf = null; UI.nope(b === 'ult' ? 'u' : b); return true; }
+    if (b === 'co') return false; // 협동 공격은 말에서 뛰어내려 함께 친다
     if (b === 'dodge') { if (P.dcd <= 0 && !P.air && P.vy === 0) { P.buf = null; if (m && !m.ch) P.free(); P.vy = 8.6; P.pos.y += .03; P.air = 0; R.jump = 1; R.v = Math.min(R.v + 3.5, 19); P.inv = .55; P.dodgeT = .3; P.just = 0; P.dcd = 1.1; SFX.play('snort', .6, 1, { gap: .3 }); SFX.dash(P); FX.dust(P.pos.x, P.pos.z, 14, .8, 5); } return true; }
     if (!can) return true; const M = rideMoves(P.L.style); P.buf = null; if (b === 'atk') { if (P.nT <= 0) P.n = 0; const N = M.N[P.n % 3]; P.start(N, G.asp(P)); P.n++; VO.grunt(P, .45); } else if (b === 'hvy') { if (R.cc > 0) P.start(M.N[2], G.asp(P)); else { P.start(M.C, 1); R.cc = 4; } P.n = 0; } return true;
   }

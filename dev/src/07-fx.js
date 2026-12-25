@@ -6,10 +6,11 @@ const FX = {
   dustC: C('#c9ab84'),
   list: [],
   add(o) { this.list.push(o); return o; },
-  update(dt) { uT.value += dt; for (let i = this.list.length - 1; i >= 0; i--) { const o = this.list[i]; o.t += dt; if (o.up(dt, o.t) === false) { o.end && o.end(); this.list.splice(i, 1); } } Rocks.up(dt); Parts.flush(); },
+  update(dt) { uT.value += dt; for (let i = this.list.length - 1; i >= 0; i--) { const o = this.list[i]; if (!o) continue; o.t += dt; if (o.up(dt, o.t) === false) { o.end && o.end(); const j = this.list[i] === o ? i : this.list.indexOf(o); if (j >= 0) this.list.splice(j, 1); } } Rocks.up(dt); Parts.flush(); },
   clear() { for (const o of this.list) o.end && o.end(); this.list.length = 0; Rocks.clear(); },
+  wipe() { const L = this.list; this.list = L.filter(o => o.ev); for (const o of L) if (!o.ev) o.end && o.end(); Rocks.clear(); }, // 눈에 보이는 것만 치운다. 예약된 일(총대장 등장 등)은 남긴다
   run(d, up, end) { return this.add({ t: 0, up: (dt, t) => { up(Math.min(1, t / d), t, dt); return t < d; }, end }); },
-  after(d, fn) { return this.add({ t: 0, up: (dt, t) => { if (t >= d) { fn(); return false; } } }); }
+  after(d, fn) { return this.add({ t: 0, ev: 1, up: (dt, t) => { if (t >= d) { fn(); return false; } } }); }
 };
 // ── 입자(불꽃 줄기·먼지·꽃잎·먹물·불) ──
 const PT = { spark: 0, dust: 1, fire: 2, petal: 3, ink: 4, orb: 5, leaf: 6, smoke: 7 };

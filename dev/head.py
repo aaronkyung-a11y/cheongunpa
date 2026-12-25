@@ -12,7 +12,7 @@ sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); nz=lambda v:v/
 LM=json.load(open(R+'/assets/head/lmo.json')); CTR=json.load(open(R+'/assets/head/ctr.json'))
 OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]
 # 사람마다 다른 값: cut 목을 자르는 높이(목 관절에서 위로 m), n 면 수, dy·s 손으로 더한 이동·크기, grey 희게 뜬 머리끝을 어둡게
-OPT=dict(guanyu=dict(hair=1),zhangfei=dict(grey=1,hair=1),zhaoyun=dict(),lubu=dict(),zhuge=dict(),diaochan=dict(od=.5,hair=1,rise=.014,bare=1),xiahou=dict(eyes=1,rise=.016),ganning=dict(grey=1,hair=1,rise=.018,bare=1),sun=dict(hair=1,bare=1),machao=dict(),zhangliao=dict(),dianwei=dict(rise=.034,warm=1,bare=1,rmax=.09,ins=.034,**{'in':.03}),offA=dict(),offB=dict(),offC=dict(),solA=dict(n=1100,hair=1,fs=1.9),liubei=dict(ins=-.004),caocao=dict(ins=.013),huangzhong=dict(hair=1,ins=.014,white=.74),zhouyu=dict(hair=1),simayi=dict(fix=[.19,0,1.492,.012,0]))
+OPT=dict(guanyu=dict(kc=1,kd=1,ins=.01,hair=1,sag=.03,tone=[.86,.68,.66]),zhangfei=dict(grey=1,hair=1),zhaoyun=dict(),lubu=dict(),zhuge=dict(),diaochan=dict(od=.5,hair=1,rise=.014,bare=1),xiahou=dict(eyes=1,rise=.016),ganning=dict(grey=1,hair=1,rise=.018,bare=1),sun=dict(hair=1,bare=1),machao=dict(),zhangliao=dict(),dianwei=dict(rise=.034,warm=1,bare=1,rmax=.09,ins=.034,**{'in':.03}),offA=dict(),offB=dict(),offC=dict(),solA=dict(n=1100,hair=1,fs=1.9),liubei=dict(ins=-.004),caocao=dict(ins=.013),huangzhong=dict(hair=1,ins=.014,white=.74),zhouyu=dict(hair=1),simayi=dict(fix=[.19,0,1.492,.012,0]),dongzhuo=dict(kd=1,nm=1,kc=1,ins=.02,hair=1,fix=[.212,-.002,1.461,-.05,0]),zhangjiao=dict(kd=1,nm=1,kc=1,ins=.012,cutc=1,white=.8,hair=1,fix=[.172,-.001,1.53,.013,0]),xuchu=dict(kd=1,nm=1,kc=1,ins=.012,hair=1,fix=[.189,-.001,1.505,-.043,0]),zhanghe=dict(kd=1,kc=1,ins=.008,fix=[.162,-.001,1.52,.01,0]),lvmeng=dict(kd=1,nm=1,kc=1,ins=.02,hair=1,fix=[.165,-.001,1.51,.064,0]),sunquan=dict(kd=1,dz=-.01,nm=1,kc=1,ins=.02,hair=1,fix=[.185,-.001,1.472,.036,0]),jiangwei=dict(kd=1,nm=1,kc=1,ins=.008,hair=1,fix=[.164,.005,1.502,-.003,0]),weiyan=dict(kd=1,dz=-.008,nm=1,kc=1,ins=.014,hair=1,fix=[.159,-.001,1.544,-.014,0]),wenchou=dict(kd=1,kc=1,ins=.01,calm=.75,fix=[.176,.001,1.502,-.017,0]),huaxiong=dict(kd=1,kc=1,ins=.012,cutc=1,low=.16,fix=[.207,0,1.475,.028,0]))
 def whiten(C,w): # 희게 뜬 백발을 회백색으로 가라앉힌다
     if not w: return C
     hi=C.max(-1); q=(hi-C.min(-1))/(hi+1e-3); m=(sm(.4,.62,hi)*sm(.24,.12,q))[...,None]; return (C*(1-(1-w)*m)*(1-np.array([0,.03,.08])*m)).astype(np.float32)
@@ -53,17 +53,33 @@ def fit(k,O,Phi,Ihi):
         x0=np.array([s,cen[0],y1-H[:,1].max()*s,cen[2],0.]); r=minimize(cost,x0,method='Nelder-Mead',options=dict(maxiter=500,xatol=1e-4,fatol=1e-6,initial_simplex=x0+np.vstack([np.zeros(5),np.diag([.02,.01,.02,.02,.06])]))); 
         if best is None or r.fun<best.fun: best=r
     x=best.x.copy(); o=OPT[k]; x=np.array(o['fix'],float) if 'fix' in o else x; x[0]*=o.get('s',1); x[2]+=o.get('dy',0); x[3]+=o.get('dz',0); print(k,'맞춤 오차 %.1fmm'%(best.fun*1000),'크기 %.3f'%x[0],'이동',x[1:4].round(3),'고개 %.1f°'%np.degrees(x[4])); return x,ap
+def mouth(k,PA,L3,o):
+    """처진 입꼬리를 올리고 불룩한 윗입술을 가라앉힌다(입 둘레만, 바깥으로 갈수록 0)"""
+    a,b=L3[61],L3[291]; w=abs(b[0]-a[0]); xm=(a[0]+b[0])/2; ym=(L3[13][1]+L3[14][1])/2; yc=(a[1]+b[1])/2; sag=(ym-yc)/w; tg=o.get('sag',min(sag,.026)); d=(sag-tg)*w; thin=o.get('thin',1.); hu=max(L3[0][1]-L3[13][1],1e-4); zf=min(a[2],b[2])
+    if d<1e-5 and thin==1 and 'lipz' not in o: return PA,L3
+    def go(V):
+        u=(V[:,0]-xm)/(w/2); au=np.abs(u); line=ym-sag*w*np.minimum(au,1.15)**2; v=(V[:,1]-line)/w; fz=sm(zf-.022,zf-.008,V[:,2]); g=np.where(v>0,sm(.44,.12,v),sm(-.62,-.16,v))*fz
+        dy=np.where(au<=1,d*(au**2-.42),d*.58*np.exp(-((au-1)/.42)**2))*g; t=V[:,1]-line; tp=hu*(1-.55*np.minimum(au,1)**2); sq=np.where(t<=0,0,np.where(t<tp,t,tp*sm(tp+.3*w,tp,t)))*(1-thin)*sm(1.25,.85,au)*fz; dz=-o.get('lipz',0)*np.exp(-(u/.75)**2)*np.exp(-((t-hu*.6)/(hu*1.5))**2)*fz
+        R_=V.copy(); R_[:,1]+=dy-sq; R_[:,2]+=dz; return R_
+    print('  입꼬리 처짐 %.3f → %.3f'%(sag,tg)); return go(PA),go(L3)
 def make(k):
     o=OPT[k]; O=body(k); jb,Pb,Ub,jx,wb,Ib=O; P,N,U,I,C,NM,MR=glb(k); ctr=np.array(CTR[k]); lm=np.array(LM[k]); L=np.c_[(lm[:,0]*2-1)*1.05+ctr[0],(1-lm[:,1]*2)*1.05+ctr[1]] # 정면에서 본 이목구비 자리(원래 크기)
     x,ap=fit(k,O,P,I); c,s=np.cos(x[4]),np.sin(x[4]); rot=lambda V:np.c_[V[:,0],V[:,1]*c-V[:,2]*s,V[:,1]*s+V[:,2]*c]
     # 앞에서 보이는 깊이로 이목구비의 z를 얻는다
     hs=surf(P,I,200000,3); tz=cKDTree(hs[:,:2]); 
     def dep(q): d,i=tz.query(q,k=24); return hs[i,2].max(-1)
-    L3=ap(x,np.c_[L,dep(L)]); PA=ap(x,P); NA=rot(N); d=jb['d']; yn=d['hy']+d['sp']+d['ch']+d['nk']; cut=yn+o.get('cut',.0); chin=L3[152][1]
+    L3=ap(x,np.c_[L,dep(L)]); PA=ap(x,P); PA,L3=mouth(k,PA,L3,o); NA=rot(N); d=jb['d']; yn=d['hy']+d['sp']+d['ch']+d['nk']; cut=yn+o.get('cut',.0); chin=L3[152][1]
     print('  목 관절 %.3f 머리 관절 %.3f 턱 %.3f 자름 %.3f 새 머리 밑 %.3f'%(yn,yn+d['hd'],chin,cut,PA[:,1].min()))
     # 고화질 표면 점: 자리·색·법선
     f,b=raster(U,I,2048); m=f>=0; T=I[f[m]]; w=b[m][:,:,None]; hp=(PA[T]*w).sum(1); hn=nz((NA[T]*w).sum(1)); ft,fb=frames(PA,U,I); t_=ft[f[m]]; b_=fb[f[m]]; t_=nz(t_-hn*(t_*hn).sum(1,keepdims=True)); b_=-nz(b_-hn*(b_*hn).sum(1,keepdims=True)); nm=NM[m]*2-1; hN=nz(t_*nm[:,:1]+b_*nm[:,1:2]+hn*nm[:,2:]); hc=C[m]**2.2; hm=MR[m]
-    keep=(hp[:,1]>cut-.03); hp,hn,hN,hc,hm=[q[keep].astype(np.float32) for q in (hp,hn,hN,hc,hm)]; tree=cKDTree(hp); del T,w,ft,fb,t_,b_,nm,f,b,m,NM,MR,C
+    lowk=o.get('low',0); keep=(hp[:,1]>cut-.03-lowk); hp,hn,hN,hc,hm=[q[keep].astype(np.float32) for q in (hp,hn,hN,hc,hm)]; tree=cKDTree(hp); del T,w,ft,fb,t_,b_,nm,f,b,m,NM,MR,C
+    # 얼굴 살에 잘못 칠해진 금속·검은 얼룩을 지우고, 살빛을 다듬는다(tone 곱하기, calm 붉은 기 빼기)
+    from matplotlib.path import Path as Pa_; brow=max(L3[105][1],L3[334][1])-.002; zq=np.percentile(L3[OVAL][:,2],30)-.02; fin=Pa_((L3[OVAL][:,:2]-L3[OVAL][:,:2].mean(0))*.97+L3[OVAL][:,:2].mean(0)).contains_points(hp[:,:2])&(hp[:,1]<brow)&(hp[:,2]>zq); hm[fin,2]=0
+    if o.get('nm'): hm[hp[:,1]<brow,2]=0 # 투구가 없는 사람은 눈썹 아래로 금속이 없다
+    s0_=skinmask(hc**(1/2.2),hm[:,2]); 
+    if 'calm' in o:
+        q=fin&(s0_>.6); md=np.median(hc[q],0); r_=hc/(hc[:,:1]+1e-4); mr_=md/md[0]; k_=(o['calm']*fin*sm(1.02,1.5,mr_[1]/(r_[:,1]+1e-3))*sm(.02,.08,hc[:,0]))[:,None]; hc=(hc*(1-k_)+hc[:,:1]*mr_*.92*k_).astype(np.float32)
+    if 'tone' in o: hc=(hc*(1-s0_[:,None])+hc*np.array(o['tone'])*s0_[:,None]).astype(np.float32)
     AX=np.array([x[1],L3[152][2]-.075]); skh=(lambda c_:np.where((hp[:,1]<chin+.004)&(np.hypot(hp[:,0]-x[1],hp[:,2]-L3[152][2]+.09)<.16),((c_[:,0]-c_[:,2])/(c_[:,0]+.01)>.26)&(c_[:,0]>.06)&(hm[:,2]<.4),skinmask(c_,hm[:,2])>.5)*1.)(hc**(1/2.2)); lo_=max(cut,PA[:,1].min())
     mid_=(np.abs(hp[:,0]-x[1])<.022)&(hp[:,1]<chin-.004)&(hp[:,1]>lo_-.02)&(hm[:,2]<.4); q1=mid_&(hn[:,2]>.5)&(hp[:,2]<L3[152][2]-.02)&(hp[:,2]>L3[152][2]-.13)&(skh>.5); q2=mid_&(hn[:,2]<-.5)&(hp[:,2]<L3[152][2]-.11)&(skh>.5)
     zF=np.percentile(hp[q1][:,2],60) if q1.sum()>80 else L3[152][2]-.055; zB=np.percentile(hp[q2][:,2],40) if q2.sum()>80 else zF-.12*x[0]/.19; zB=np.clip(zB,zF-.17,zF-.095); AX=np.array([x[1],(zF+zB)/2]); print('  목 앞 %.3f(%d) 뒤 %.3f(%d)'%(zF,q1.sum(),zB,q2.sum()))
@@ -72,9 +88,9 @@ def make(k):
     else: ry=np.full(nb_,cut)
     ry=np.maximum(ry,cut); rim=lambda V:np.interp(((ang(V)+np.pi)/(2*np.pi)*nb_-.5)%nb_,np.arange(-1,nb_+1),np.r_[ry[-1],ry,ry[0]]); print('  밑동 앞 %.3f 뒤 %.3f'%(ry[nb_//2],ry[0]))
     # 용접 → 목 아래 자르기 → 줄이기(얼굴은 더 남긴다)
-    _,fi,iv=np.unique(np.round(PA*8000).astype(int),axis=0,return_index=True,return_inverse=True); iv=iv.ravel(); W=PA[fi]; WN=np.zeros_like(W); np.add.at(WN,iv,NA); WN=nz(WN); F=iv[I]; F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]; F=F[W[F][:,:,1].max(1)>cut]; fn=nz(np.cross(W[F[:,1]]-W[F[:,0]],W[F[:,2]]-W[F[:,0]])); fc=W[F].mean(1); q_=(skh>.5)&(hp[:,1]<chin-.004)&(hp[:,1]-rim(hp)<.045)&(hp[:,1]>rim(hp))&(rr_(hp)<.12); bi=((ang(hp[q_])+np.pi)/(2*np.pi)*nb_).astype(int)%nb_; rq=rr_(hp[q_]); Rn=np.array([np.percentile(rq[bi==i],40) if (bi==i).sum()>30 else np.nan for i in range(nb_)]); ok_=np.where(~np.isnan(Rn))[0]; Rn=ndi.gaussian_filter1d(np.interp(np.arange(nb_),np.r_[ok_-nb_,ok_,ok_+nb_],np.tile(Rn[ok_],3)),1.,mode='wrap') if len(ok_) else np.full(nb_,.06); rad_=lambda V:np.interp(((ang(V)+np.pi)/(2*np.pi)*nb_-.5)%nb_,np.arange(-1,nb_+1),np.r_[Rn[-1],Rn,Rn[0]])
+    _,fi,iv=np.unique(np.round(PA*8000).astype(int),axis=0,return_index=True,return_inverse=True); iv=iv.ravel(); W=PA[fi]; WN=np.zeros_like(W); np.add.at(WN,iv,NA); WN=nz(WN); F=iv[I]; F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]; F=F[(W[F][:,:,1].max(1)>cut)|((W[F][:,:,1].max(1)>cut-lowk)&(W[F][:,:,2].min(1)>L3[152][2]-.045)&(np.abs(W[F][:,:,0]-x[1]).max(1)<.045)&(skh[tree.query(W[F].mean(1))[1]]<.5) if lowk else False)]; fn=nz(np.cross(W[F[:,1]]-W[F[:,0]],W[F[:,2]]-W[F[:,0]])); fc=W[F].mean(1); q_=(skh>.5)&(hp[:,1]<chin-.004)&(hp[:,1]-rim(hp)<.045)&(hp[:,1]>rim(hp))&(rr_(hp)<.12); bi=((ang(hp[q_])+np.pi)/(2*np.pi)*nb_).astype(int)%nb_; rq=rr_(hp[q_]); Rn=np.array([np.percentile(rq[bi==i],40) if (bi==i).sum()>30 else np.nan for i in range(nb_)]); ok_=np.where(~np.isnan(Rn))[0]; Rn=ndi.gaussian_filter1d(np.interp(np.arange(nb_),np.r_[ok_-nb_,ok_,ok_+nb_],np.tile(Rn[ok_],3)),1.,mode='wrap') if len(ok_) else np.full(nb_,.06); rad_=lambda V:np.interp(((ang(V)+np.pi)/(2*np.pi)*nb_-.5)%nb_,np.arange(-1,nb_+1),np.r_[Rn[-1],Rn,Rn[0]])
     geo=lambda V:(rr_(V)<rad_(V)*1.14+.004)&(V[:,1]<chin-.002)&(V[:,2]<L3[152][2]-.018)
-    q_s=(skh[tree.query(fc)[1]]>.5)|geo(fc); ry=ry+o.get('rise',.008); F=F[~(q_s&(fc[:,1]<chin)&(((fc[:,1]<rim(fc)-.012)&(rr_(fc)<.24))|(rr_(fc)>o.get('rmax',.1))))]; fn=nz(np.cross(W[F[:,1]]-W[F[:,0]],W[F[:,2]]-W[F[:,0]])); fc=W[F].mean(1); F=F[~((fc[:,1]<rim(fc)-.004)&(rr_(fc)<rad_(fc)+o.get('in',.006))&(fc[:,1]<chin-.01))]; fn=nz(np.cross(W[F[:,1]]-W[F[:,0]],W[F[:,2]]-W[F[:,0]])); fc=W[F].mean(1); F=F[~((fn[:,1]<-.55)&(fc[:,1]<rim(fc)+.03)&(rr_(fc)<.16)&(fc[:,1]<chin-.004))]
+    q_s=(skh[tree.query(fc)[1]]>.5)|geo(fc); ry=ry+o.get('rise',.008); F=F[~(q_s&(fc[:,1]<chin)&(((fc[:,1]<rim(fc)-.012)&(rr_(fc)<.24))|((rr_(fc)>o.get('rmax',.1))&~((fc[:,2]>AX[1]+.02)&(fc[:,1]>chin-.055) if o.get('kd') else np.zeros(len(fc),bool)))))]; fn=nz(np.cross(W[F[:,1]]-W[F[:,0]],W[F[:,2]]-W[F[:,0]])); fc=W[F].mean(1); F=F[~((fc[:,1]<rim(fc)-.004)&(rr_(fc)<rad_(fc)+o.get('in',.006))&(fc[:,1]<chin-.01))]; fn=nz(np.cross(W[F[:,1]]-W[F[:,0]],W[F[:,2]]-W[F[:,0]])); fc=W[F].mean(1); F=F[~((fn[:,1]<-.55)&(fc[:,1]<rim(fc)+.03)&(rr_(fc)<.16)&(fc[:,1]<chin-.004)&((fc[:,1]<cut+.004) if o.get('kd') else True))]
     im=np.asarray(Image.open(f'{R}/m/{k}.webp').convert('RGB')).astype(np.float32)/255; hwb=bone(jx,wb,4); tv=skinmask(bil(im,Ub[:,0],Ub[:,1]),np.zeros(len(Ub))); cb0=Pb[Ib].mean(1)
     vsW=(skh[tree.query(W)[1]]>.5)|geo(W); used=np.zeros(len(W),bool); used[np.unique(F)]=1; hgt=W[:,1]-rim(W); neck=used&vsW&(W[:,1]<chin+.012)&(rr_(W)<.2)
     # 새 목의 반지름(각도별)
@@ -188,11 +204,19 @@ def make(k):
     hi_=cr[:,1]>chin+.09; drop=(hr>.12)&hi_ | (hr>.3)&((dn<.016)|(inside&(dn<.12)))|((hr>.5)&(o.get('hair',0)==1))|((hr>.5)&(rr_(cr)<.075)&(cr[:,1]>chin-.01)); 
     # 떼고 남은 작은 조각도 치운다(머리 무게가 있는 것만)
     Kf=Ib[rest]; _,pid=np.unique(np.round(Pb*3000).astype(int),axis=0,return_inverse=True); pid=pid.ravel(); kk=np.where(~drop)[0]; Eg=np.r_[pid[Kf[kk][:,[0,1]]],pid[Kf[kk][:,[1,2]]]]; g_=coo_matrix((np.ones(len(Eg)),(Eg[:,0],Eg[:,1])),shape=(pid.max()+1,)*2); nc,lb=connected_components(g_,directed=False); fl=lb[pid[Kf[kk][:,0]]]; cnt=np.bincount(fl,minlength=nc); mh=np.bincount(fl,weights=hr[kk],minlength=nc)/np.maximum(cnt,1); sm_=(cnt[fl]<60)&(mh[fl]>.25); drop[kk[sm_]]=True
+    if o.get('cutc'): # 어깨로 내려온 옛 머리카락·수염 덩어리를 통째로 떼어 낸다
+        fy=Pb[Kf[kk]][:,:,1]; ylo=np.full(nc,9.); yhi=np.full(nc,-9.); np.minimum.at(ylo,fl,fy.min(1)); np.maximum.at(yhi,fl,fy.max(1)); lum=np.bincount(fl,weights=bil(im,Ub[Kf[kk][:,0]][:,0],Ub[Kf[kk][:,0]][:,1]).mean(1),minlength=nc)/np.maximum(cnt,1); bad=(cnt<600)&(yhi>cut+.02)&(yhi-ylo>.07)&(lum<.33); drop[kk[bad[fl]]]=True; print('  떼어 낸 머리카락 덩어리',int((bad&(cnt>0)).sum()))
     keepF=np.array(keepF+list(Kf[~drop])); dropF=np.array(dropF+list(Kf[drop])); 
+    # 멀리서 보이는 옛 머리: 목이 빈 몸은 살색 기둥으로 메운다(정밀 머리가 켜지면 함께 사라진다)
+    if o.get('plug'):
+        zf=np.where((tv>.6)&(Pb[:,1]>chin+.02)&(Pb[:,1]<chin+.09)&(np.abs(Pb[:,0]-AX[0])<.05)&(nr_[:,2]>40))[0]; cz=bil(im,Ub[zf][:,0],Ub[zf][:,1]).sum(1); uz=Ub[zf[np.argsort(cz)[int(len(cz)*.45)]]]; b0=len(Pb)+len(ext[0]); NQ=14; hd_=np.zeros(AT[3].shape[1]); hd_[3]=1; hw_=np.zeros(AT[3].shape[1]); hw_[4]=1; y1=chin+.025; y0=cut-.07
+        for yy,ww in ((y1,hw_),((y0+y1)/2,hd_),(y0,hd_)):
+            for q_ in range(NQ): a_=2*np.pi*q_/NQ; ext[0].append(np.array([AX[0]+np.sin(a_)*.042,yy,AX[1]+np.cos(a_)*.046+(yy-y1)*-.1])); ext[1].append(uz); ext[2].append(np.array([np.sin(a_),0,np.cos(a_)])); ext[3].append(ww)
+        dropF=np.r_[dropF,np.array([t_ for r_ in range(2) for q_ in range(NQ) for t_ in ((b0+r_*NQ+q_,b0+(r_+1)*NQ+q_,b0+r_*NQ+(q_+1)%NQ),(b0+r_*NQ+(q_+1)%NQ,b0+(r_+1)*NQ+q_,b0+(r_+1)*NQ+(q_+1)%NQ))])]
     if 1:
         E_=lambda q_:(np.array(ext[q_]) if ext[q_] else np.zeros((0,AT[q_].shape[1]))); PP=np.r_[AT[0],E_(0)]; UU=np.r_[AT[1],E_(1)]; NN=nz(np.r_[AT[2],E_(2)]); WW=np.r_[AT[3],E_(3)]; ix_=np.argsort(-WW,1)[:,:4]; w4=np.take_along_axis(WW,ix_,1); w4/=w4.sum(1,keepdims=True); q_=np.round(w4*255).astype(int); q_[:,0]+=255-q_.sum(1); dim=len(D64(jb['p'],'<i2'))//jb['n']; pq=np.round(np.clip(PP/2.2,-1,1)*32767); pq=np.c_[pq,np.zeros(len(pq))] if dim==4 else pq
         jb.update(n=len(PP),p=B64(pq.astype('<i2')),uv=B64(np.round(UU*65535).astype('<u2')),nr=B64(np.round(np.c_[NN,np.zeros(len(NN))]*127).astype('i1')),j=B64(ix_.astype('u1')),w=B64(q_.astype('u1')))
-    q_=PP[:len(PP)]; h_=q_[:,1]-rim(q_); r_=rr_(q_); kn=(sm(.012,.026,h_) if o.get('bare') else sm(-.03,-.004,h_))*sm(.055,.035,r_-rad_(q_))*(q_[:,1]<chin+.06); jb['kn']=B64(np.round(kn*255).astype('u1')); I2=np.r_[keepF,dropF]; assert I2.max()<65535; jb['i']=B64(I2.astype('<u2')); jb['t']=len(I2); jb['hb']=int(len(keepF)*3); json.dump(jb,open(f'{R}/m/{k}.json','w'),separators=(',',':')); print('  몸에서 뗀 면',len(dropF),'남긴 면',len(keepF))
+    q_=PP[:len(PP)]; h_=q_[:,1]-rim(q_); r_=rr_(q_); kn=(sm(.012,.026,h_) if o.get('bare') else sm(-.03,-.004,h_))*sm(.055,.035,r_-rad_(q_))*(q_[:,1]<chin+.06); kn=kn*sm(.2,.55,skinmask(bil(im,UU[:,0],UU[:,1]),np.zeros(len(UU)))) if o.get('kc') else kn; jb['kn']=B64(np.round(kn*255).astype('u1')); I2=np.r_[keepF,dropF]; assert I2.max()<65535; jb['i']=B64(I2.astype('<u2')); jb['t']=len(I2); jb['hb']=int(len(keepF)*3); json.dump(jb,open(f'{R}/m/{k}.json','w'),separators=(',',':')); print('  몸에서 뗀 면',len(dropF),'남긴 면',len(keepF))
     e=dict(n=len(V2),t=len(F2),p=B64(np.round(np.clip(np.c_[V2,np.zeros(len(V2))]/2.2,-1,1)*32767).astype('<i2')),nr=B64(np.round(np.c_[N2,np.zeros(len(N2))]*32767).astype('<i2')),uv=B64(np.round(np.clip(uv2,0,1)*65535).astype('<u2')),j=B64(ix.astype('u1')),w=B64(q.astype('u1')),i=B64(F2.astype('<u2')),f=B64(np.round((fade*.5+.5)*255).astype('u1')),eye=ey,ex=[round(float(v),4) for v in (*L3[152],*L3[1])])
     json.dump(e,open(out+'.json','w'),separators=(',',':')); print('  →',[f'{os.path.getsize(out+z)//1024}K' for z in ('.json','.webp','_n.webp','_m.webp')],'눈',ey,flush=True)
 if __name__=='__main__':

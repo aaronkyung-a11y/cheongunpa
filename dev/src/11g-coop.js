@@ -12,7 +12,7 @@ Object.assign(G, {
   },
   // 협동 공격: 두 장수의 절기를 함께 터뜨리고 마지막에 한 번 더 가른다
   coop() {
-    const P = this.P, M = this.pals.filter(p => p.mate && p.st !== 'dead'); if (!M.length || this.cg < 100) { UI.nope('co'); return; } const f = M.reduce((a, b) => hyp(a.pos.x - P.pos.x, a.pos.z - P.pos.z) < hyp(b.pos.x - P.pos.x, b.pos.z - P.pos.z) ? a : b); this.cg = 0; if (P.ride) P.unhorse(); P.free(); P.blend = 0; P.inv = 2.4; f.next = null; f.free(); f.blend = 0; f.poise = f.pmax; f.pArm = 6; const [x, z] = P.at(.2, 2.2); f.pos.set(x, 0, z); this.bound(f.pos, .5); f.yaw = P.yaw; FX.clear();
+    const P = this.P, M = this.pals.filter(p => p.mate && p.st !== 'dead'); if (!M.length || this.cg < 100) { UI.nope('co'); return; } const f = M.reduce((a, b) => hyp(a.pos.x - P.pos.x, a.pos.z - P.pos.z) < hyp(b.pos.x - P.pos.x, b.pos.z - P.pos.z) ? a : b); this.cg = 0; if (P.ride) P.unhorse(); P.free(); P.blend = 0; P.inv = 2.4; f.next = null; f.free(); f.blend = 0; f.poise = f.pmax; f.pArm = 6; const [x, z] = P.at(.2, 2.2); f.pos.set(x, 0, z); this.bound(f.pos, .5); f.yaw = P.yaw; this.cineIn(P, f); FX.wipe();
     this.cine = { t: 0, d: 2, co: f }; SFX.duckM(.2); SFX.gong(1); SFX.charge(P, 1.6); UI.cut(f, { name: '협동 공격', han: '合擊' }); VO.line(f, 4, .05, 1, 0); FXG.visible = false; for (const q of this.foes.concat(this.pals)) q.rig.group.visible = q === f; P.rig.group.visible = false; if (this.bbM) this.bbM.visible = false; this.soldiers(0, 0);
   },
   coopGo(f) {
