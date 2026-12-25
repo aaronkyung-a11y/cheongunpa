@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>천군파 千軍破</title>
-<meta name="claude:search" content="삼국지 장수 열일곱 명 가운데 하나를 골라 수백 명의 병사를 쓸어버리는 비장한 분위기의 3D 액션 게임. 황건의 난에서 오장원까지 열네 장의 이야기 모드, 열네 전장의 자유 전투와 3분 난전. 말을 불러 타고 돌격하며, 레벨·무기 강화·불과 얼음과 번개와 바람의 혼·비급으로 장수를 키운다. 중국어 음성과 한국어 자막, 가로 화면, 터치와 키보드 조작. 일대다 전투, 핵앤슬래시, 삼국지 액션, 기마전.">
+<meta name="claude:search" content="삼국지 장수 스물한 명 가운데 하나를 골라 수백 명의 병사를 쓸어버리는 비장한 분위기의 3D 액션 게임. 황건의 난에서 오장원까지 열네 장의 이야기 모드, 열네 전장의 자유 전투와 3분 난전. 말을 불러 타고 돌격하며, 레벨·무기 강화·불과 얼음과 번개와 바람의 혼·비급으로 장수를 키운다. 중국어 음성과 한국어 자막, 가로 화면, 터치와 키보드 조작. 일대다 전투, 핵앤슬래시, 삼국지 액션, 기마전.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0a090a">
 <!--PWA_HEAD-->
@@ -36,13 +36,13 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 @keyframes pul{50%{opacity:.3}}
 .ver{position:absolute;right:calc(var(--u)*3);bottom:calc(var(--u)*2.4);font-size:max(11px,calc(var(--u)*2.6));opacity:.55}
 /* 장수 고르기 */
-#sel .side{position:absolute;right:0;top:0;bottom:0;width:min(52cqw,calc(var(--u)*92));padding:calc(var(--u)*5) calc(var(--u)*5) calc(var(--u)*4) calc(var(--u)*9);background:linear-gradient(90deg,#0a090a00,#0a090ad9 16%,#0a090af2);display:flex;flex-direction:column;gap:calc(var(--u)*2.6)}
-#sel .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(var(--u)*1)}
+#sel .side{position:absolute;right:0;top:0;bottom:0;width:min(52cqw,calc(var(--u)*92));padding:calc(var(--u)*5) calc(var(--u)*5) calc(var(--u)*4) calc(var(--u)*7.4);background:linear-gradient(90deg,#0a090a00,#0a090ad9 16%,#0a090af2);display:flex;flex-direction:column;gap:calc(var(--u)*2.6)}
+#sel .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:calc(var(--u)*1)}
 .gc{position:relative;height:calc(var(--u)*13.4);background:#d8cfbd0f;border-bottom:1px solid var(--line);overflow:hidden;text-align:left;transition:background .15s}
 .gc i{position:absolute;right:calc(var(--u)*0);top:calc(var(--u)*-.4);font-style:normal;font-size:calc(var(--u)*7.6);line-height:1.15;opacity:.4}
 .gc b{position:absolute;left:calc(var(--u)*1.1);bottom:calc(var(--u)*1.4);font-size:calc(var(--u)*3.9);white-space:nowrap;line-height:1}
 .gc em{position:absolute;left:calc(var(--u)*1.1);top:calc(var(--u)*1.2);font-style:normal;font-size:max(10.5px,calc(var(--u)*2.7));opacity:.75}
-.gc.on{background:var(--paper);color:var(--ink)}.gc.on i{color:var(--red);opacity:1}
+.gc.l b{font-size:calc(var(--u)*3.05);letter-spacing:-.05em;left:calc(var(--u)*.8);bottom:calc(var(--u)*1.7)}.gc.l em{letter-spacing:-.06em}.gc.on{background:var(--paper);color:var(--ink)}.gc.on i{color:var(--red);opacity:1}
 #sel.wait .nm{animation:pul .8s infinite}
 #hi{flex:1;display:flex;flex-direction:column;gap:calc(var(--u)*1.2);min-height:0}
 #hi p{margin:0;font-size:max(13px,calc(var(--u)*3.8))}
@@ -85,7 +85,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 #skip{position:absolute;right:max(calc(var(--u)*4),env(safe-area-inset-right));top:calc(var(--u)*3);height:44px;padding:0 10px;font-size:max(13px,calc(var(--u)*3.8));opacity:.85}
 /* 군영 */
 #camp{background:linear-gradient(#0a090ac4,#0a090ae0),#0a090a url(b/s_camp.webp) center/cover}
-#camp .chips{position:absolute;left:max(calc(var(--u)*5),env(safe-area-inset-left));top:max(52px,calc(var(--u)*14));bottom:calc(var(--u)*4);width:calc(var(--u)*27);display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1.2)}.ch{position:relative;background:#d8cfbd14;font-size:calc(var(--u)*9);line-height:1;min-height:0;color:#0000;overflow:hidden}.ch b{position:absolute;left:calc(var(--u)*1);top:50%;transform:translateY(-42%);white-space:nowrap;font:900 max(12px,calc(var(--u)*3.4))/1 "Noto Serif KR",serif;color:var(--paper)}.ch small{position:absolute;right:calc(var(--u)*.8);top:calc(var(--u)*.8);font:700 max(10.5px,calc(var(--u)*2.7))/1 "Noto Sans KR",sans-serif;color:#e6c886}.ch.on{background:var(--paper)}.ch.on b,.ch.on small{color:var(--ink)}
+#camp .chips{position:absolute;left:max(calc(var(--u)*5),env(safe-area-inset-left));top:max(52px,calc(var(--u)*14));bottom:calc(var(--u)*4);width:calc(var(--u)*27);display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1.2)}.ch{position:relative;background:#d8cfbd14;font-size:calc(var(--u)*9);line-height:1;min-height:0;color:#0000;overflow:hidden}.ch b{position:absolute;left:calc(var(--u)*1);top:50%;transform:translateY(-42%);white-space:nowrap;font:900 max(12px,calc(var(--u)*3.4))/1 "Noto Serif KR",serif;color:var(--paper)}.ch.l b{font-size:max(11px,calc(var(--u)*2.9));letter-spacing:-.05em}.ch small{position:absolute;right:calc(var(--u)*.8);top:calc(var(--u)*.8);font:700 max(10.5px,calc(var(--u)*2.7))/1 "Noto Sans KR",sans-serif;color:#e6c886}.ch.on{background:var(--paper)}.ch.on b,.ch.on small{color:var(--ink)}
 #camp .mid{position:absolute;left:calc(max(calc(var(--u)*5),env(safe-area-inset-left)) + var(--u)*32);top:max(52px,calc(var(--u)*14));bottom:calc(var(--u)*4);width:calc(var(--u)*70);display:flex;flex-direction:column}
 #camp .who{display:flex;gap:calc(var(--u)*3);align-items:center}#camp .who .br{font-size:calc(var(--u)*17);line-height:1;white-space:nowrap}#camp .who b{font-size:calc(var(--u)*6);line-height:1.1}#camp .who em{font-style:normal;margin-left:calc(var(--u)*1.6);color:#e6c886;font-weight:700;font-size:max(13px,calc(var(--u)*3.6))}#camp .who small{font-size:max(12px,calc(var(--u)*3.2))}.xb{width:calc(var(--u)*32);height:calc(var(--u)*1.2);background:#d8cfbd22;margin:calc(var(--u)*1) 0}.xb i{display:block;height:100%;background:#c9a45a;transform-origin:0 50%}
 #camp .wp{margin-top:auto;background:#0a090a9c;border-top:1px solid var(--line);padding:calc(var(--u)*3) calc(var(--u)*3.4)}#camp .wp.hit{animation:hit .5s}@keyframes hit{0%{background:#c9883acc;transform:translateY(2px)}}.wn{display:flex;justify-content:space-between;align-items:baseline}.wn b{font-size:calc(var(--u)*7.4);line-height:1.1}.wn span{font-size:max(12.5px,calc(var(--u)*3.6));color:#d8b878;font-weight:700}.wn .g1{color:#c8dce8}.wn .g2{color:#e6c886}.wn .g3{color:#ff9a7a}

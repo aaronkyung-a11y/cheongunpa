@@ -20,7 +20,7 @@ Object.assign(G, {
   pals: [],
   // 장수의 이야기 대사 0·1·2
   tell(i, at = 0) { if (!this.ch) return; const k = 't' + i; if (this.evd[k]) return; this.evd[k] = 1; const go = () => { if (this.on || this.over) VO.ext(this.P, this.ch.li + i); }; at ? FX.after(at, go) : go(); },
-  foeSay(f, at = .25) { if (this.ch && FLINE && Object.values(FLINE).some(L => L.some(l => l[2] === f.id))) { VO.fext(f.id, at); return; } VO.foe(f, 0, at); },
+  foeSay(f, at = .25) { if (this.ch && LCH[f.id] === this.ch.id && LINES[f.id] && LINES[f.id][7]) { VO.line(f, 7, at, .95, 1); return; } if (LINES[f.id]) { VO.foe(f, 0, at); return; } if (this.ch && FLINE && Object.values(FLINE).some(L => L.some(l => l[2] === f.id))) { VO.fext(f.id, at); return; } VO.foe(f, 0, at); },
   pal(id, x, z) { const f = new Actor(id, 0, 0); f.maxhp = f.hp = 900; f.pmax = f.poise = 120; f.pos.set(x, 0, z); f.yaw = PI; f.pal = 1; f.atk *= .8; f.ai = { t: 1, side: 1, sp: rand(5, 9) }; f.tag = UI.tag(f); f.tag.classList.add('pal'); this.pals.push(f); return f; },
   palBrain(f, dt) {
     const P = this.P, a = f.ai; f.ix = f.iz = 0; f.face = null; f.hp = Math.min(f.maxhp, f.hp + dt * 14); if (f.st === 'move') { if (f.next && f.mt >= f.mv.c) { const n = f.next; f.next = null; n(); } else if (f.mv.steer && a.T) { const y = Math.atan2(a.T.x - f.pos.x, a.T.z - f.pos.z); f.ix = Math.sin(y); f.iz = Math.cos(y); } return; } if (f.st !== 'free') { f.next = null; return; }

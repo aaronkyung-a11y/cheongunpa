@@ -153,7 +153,8 @@ class Rig {
       for (let i = 1; i <= c.n; i++) {
         const p = c.p[i], v = c.v[i]; const ox = p.x, oy = p.y, oz = p.z; v.multiplyScalar(dr); v.y -= 6.5 * dt * (c.stiff > 10 ? .25 : 1); const g = Math.sin(T * 5.1 + i * 1.3 + c.i0) * .5 + .6; v.x += w * g * 2.4 * dt; v.z += w * g * 1.1 * dt * Math.sin(T * 1.7 + i);
         p.addScaledVector(v, dt); _a.copy(c.rest[i]).applyMatrix4(am); p.lerp(_a, k * (1 - .5 * i / c.n));
-        if (c.stiff < 11) { const dx = p.x - cx, dy = (p.y - cy) * .55, dz = p.z - cz, d = hyp(dx, dy, dz), R = .185 * this.h * (this.L.build || 1); if (d < R && d > 1e-3) { const f = R / d; p.x = cx + dx * f; p.z = cz + dz * f; } }
+        if (c.stiff < 11) { const dx = p.x - cx, dy = (p.y - cy) * .55, dz = p.z - cz, d = hyp(dx, dy, dz), R = (c.rr || .185) * this.h * (this.L.build || 1); if (d < R && d > 1e-3) { const f = R / d; p.x = cx + dx * f; p.z = cz + dz * f; } }
+        if (c.back) { const e = this.B[2].matrixWorld.elements, l = hyp(e[8], e[9], e[10]) || 1, f = ((p.x - c.p[0].x) * e[8] + (p.y - c.p[0].y) * e[9] + (p.z - c.p[0].z) * e[10]) / l + .02; if (f > 0) { p.x -= e[8] / l * f; p.y -= e[9] / l * f; p.z -= e[10] / l * f; } }
         _b.subVectors(p, c.p[i - 1]); const L = c.len[i - 1] * this.h; p.copy(c.p[i - 1]).addScaledVector(_b.normalize(), L); if (dt > 0) { v.set((p.x - ox) / dt, (p.y - oy) / dt, (p.z - oz) / dt); const sp = v.length(); if (sp > 14) v.multiplyScalar(14 / sp); }
       }
       for (let i = 0; i < c.n; i++) { _a.subVectors(c.rest[i + 1], c.rest[i]).normalize().applyQuaternion(aq); _b.subVectors(c.p[i + 1], c.p[i]).normalize(); _q.setFromUnitVectors(_a, _b).multiply(aq); this.B[c.i0 + i].matrixWorld.compose(c.p[i], _q, _c.set(this.h, this.h, this.h)); }
