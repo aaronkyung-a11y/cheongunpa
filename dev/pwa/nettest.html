@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>둘이 잇기 시험</title><body style="font:16px sans-serif;background:#111;color:#eee;padding:16px"><h3>둘이 잇기 시험</h3><p>주소 끝에 #h12345(방장) 또는 #g12345(참가)</p><pre id="o" style="white-space:pre-wrap"></pre><script>
+/*NET*/
+const o=document.getElementById('o'),t0=performance.now(),say=s=>{o.textContent+=((performance.now()-t0)/1000).toFixed(1)+'s '+s+'\n'};
+const h=location.hash.slice(1),role=h[0]||'h',code=h.slice(1)||'10001';let n=0,got=0,sum=0,rt=[];
+LINK.open(role,code,{open:c=>say('방 열림 '+c),join:()=>{say('이어짐, 중계소 '+LINK.br.url);setInterval(()=>{const u=new Uint8Array(1200);u[0]=80;new DataView(u.buffer).setFloat64(1,performance.now());u[9]=0;LINK.send(u);n++},100)},fail:w=>say('실패 '+w),way:w=>say('길 '+w),data:p=>{const v=new DataView(p.buffer,p.byteOffset,p.length);if(p[9]===0){const q=p.slice();q[9]=1;LINK.send(q)}else{got++;rt.push(performance.now()-v.getFloat64(1))}}});
+setInterval(()=>{const L=LINK.B.map(b=>b.url.split('/')[2]+':'+(b.ok?Math.round(b.ms)+'ms':b.dead?'안 됨':'…')).join('  ');const r=rt.splice(0).sort((a,b)=>a-b);say('['+LINK.way+'] 보냄 '+n+' 돌아옴 '+got+(r.length?' 왕복 가운데 '+Math.round(r[r.length>>1])+'ms 최대 '+Math.round(r[r.length-1])+'ms':'')+'  '+L)},3000);
+</script>

@@ -7,7 +7,7 @@ const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrapA = a => { a = (a + PI) % TAU; return (a < 0 ? a + TAU : a) - PI; };
 const dampA = (a, b, k, dt) => a + wrapA(b - a) * (1 - Math.exp(-k * dt));
-const rnd = Math.random, rand = (a, b) => a + (b - a) * rnd(), pick = a => a[(rnd() * a.length) | 0];
+let RS_ = null; const rnd = () => RS_ ? RS_() : Math.random(), rand = (a, b) => a + (b - a) * rnd(), pick = a => a[(rnd() * a.length) | 0];
 const hyp = Math.hypot;
 const UP = new V3(0, 1, 0);
 const C = h => new THREE.Color(h);

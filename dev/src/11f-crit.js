@@ -2,7 +2,7 @@
 Object.assign(G, {
   // 0 보통 / 1 회심 / 2 파훼(기술을 쓰려는 적장을 강하게 때려 끊음)
   critRoll(A, h, x, z) {
-    if (h.ns || h.tram || !(h.d > 0)) return 0; if (h.d > 13) for (const f of this.foes) if (f.tele > 0 && f.ai && f.ai.pend && f.st === 'free' && hyp(f.pos.x - x, f.pos.z - z) < h.r + .8) return 2;
+    if (h.ns || h.tram || !(h.d > 0)) return 0; if (A.net) return rnd() < (.08 + (h.d > 20 ? .11 : 0) + (A.last ? .07 : 0) + (A.cr || 0)) * (h.h < .028 ? .3 : 1) ? 1 : 0; if (h.d > 13) for (const f of this.foes) if (f.tele > 0 && f.ai && f.ai.pend && f.st === 'free' && hyp(f.pos.x - x, f.pos.z - z) < h.r + .8) return 2;
     if (A.sure > 0) return 1; if (this.crT > 0) return 0; const mul = h.h < .028, p = (.075 + (h.d > 20 ? .11 : 0) + Math.min(.08, this.combo / 4000) + (this.last_ ? .07 : 0) + (A.buff.rage > 0 ? .08 : 0) + Math.min(.08, (A.wl || 0) * .002) + (this.en && A.isP ? .06 * (this.en.b.crit || 0) : 0)) * (mul ? .3 : 1); return rnd() < p ? 1 : 0;
   },
   critHit(A, h, cr, n, kills, off, x, z, o) {
@@ -12,5 +12,5 @@ Object.assign(G, {
     if (IMP.f <= 0) this.flash = Math.max(this.flash || 0, big ? .34 : .22); SFX.crit(big, cr > 1); FEEL.buzz(big ? [26, 24, 60] : [18, 20, 32]); if (!A.busyU) A.gauge = Math.min(100, A.gauge + (big ? 7 : 4)); if (many) UI.crit('掃', `한 번에 ${kills}명`, 0); else UI.crit(cr > 1 ? '破招' : '會心', cr > 1 ? '파훼! 기술을 끊었다' : '회심의 일격', big ? 1 : 0, cr > 1);
   },
   // 날아가는 병사에 부딪힌 적도 쓰러진다
-  bowl(s, grid) { const v = hyp(s.vx, s.vz); if (v < 5) return; const gx = Math.floor(s.x / 1.3) + 200, gz = Math.floor(s.z / 1.3) + 200; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = grid.get((gx + i) * 512 + gz + j); if (!c) continue; for (const o of c) { if (o === s || !o.on || o.hp <= 0 || o.st === 'air' || o.team !== s.team || o.k === 'cav' || s.hot <= 0) continue; const dx = o.x - s.x, dz = o.z - s.z; if (dx * dx + dz * dz > .8) continue; s.hot--; const a = Math.atan2(s.vx, s.vz) + rand(-.6, .6); this.hitS(o, 6, a, v * .62, v > 8 ? rand(2.6, 4.2) : 0, .4, this.P); o.hot = 0; s.vx *= .72; s.vz *= .72; if (rnd() < .5) FX.dust(o.x, o.z, 3, .3, 2); } } }
+  bowl(s, grid) { const v = hyp(s.vx, s.vz); if (v < 5) return; const gx = Math.floor(s.x / 1.3) + 200, gz = Math.floor(s.z / 1.3) + 200; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = grid.get((gx + i) * 512 + gz + j); if (!c) continue; for (const o of c) { if (o === s || !o.on || o.hp <= 0 || o.st === 'air' || o.team !== s.team || o.k === 'cav' || s.hot <= 0) continue; const dx = o.x - s.x, dz = o.z - s.z; if (dx * dx + dz * dz > .8) continue; s.hot--; const a = Math.atan2(s.vx, s.vz) + rand(-.6, .6); this.hitS(o, 6, a, v * .62, v > 8 ? rand(2.6, 4.2) : 0, .4, s.hb || this.P); o.hot = 0; s.vx *= .72; s.vz *= .72; if (rnd() < .5) FX.dust(o.x, o.z, 3, .3, 2); } } }
 });

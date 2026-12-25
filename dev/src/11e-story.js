@@ -30,7 +30,7 @@ Object.assign(G, {
     const dx = T.x - f.pos.x, dz = T.z - f.pos.z, D = hyp(dx, dz), y = Math.atan2(dx, dz), R = f.L.style === 'fan' ? 6 : 3; if (D > R) { const s = D > 6 ? 1 : .7; f.ix = Math.sin(y) * s; f.iz = Math.cos(y) * s; return; } f.face = y; if (a.t > 0) return; f.yaw = y;
     if (a.sp <= 0) { const m = rnd() < .5 ? f.M.S1 : f.M.S2; a.sp = rand(15, 23); a.t = .5; f.start(m, .95); UI.shout(f, m); VO.foe(f, m === f.M.S1 ? 2 : 3); return; } const N = f.M.N, n = 2 + (rnd() * 3 | 0), ch = i => { if (i < n) { f.start(N[i % N.length], .95); VO.grunt(f, .2); f.next = () => ch(i + 1); } else f.start(f.M.C[Math.min(3, n)], .9); }; ch(0); a.t = rand(.5, 1.2);
   },
-  palsUp(dt) { this.coopTick(dt, dt); for (const f of this.pals) { if (this.intro) f.ix = f.iz = 0; else this.palBrain(f, dt); f.update(dt); } },
+  palsUp(dt) { this.coopTick(dt, dt); for (const f of this.pals) { if (this.cine && this.net && (f === this.cine.co || f === this.cine.q)) continue; if (this.intro) f.ix = f.iz = 0; else if (f.net) this.netR(f, dt); else this.palBrain(f, dt); f.update(dt); } },
   // 이야기 싸움의 시작
   storyBegin() {
     const c = this.cp, P = this.P; if (c.ride && HORSE.ok) P.callHorse(1); if (c.cavA) this.squad(0, 0, 57, 9, { r: 6, kind: 'cav', yaw: PI }); if (c.ev === 'sleep') this.sleep = 14; if (c.ev === 'beacon') this.beaconBegin(); UI.mission(c.w);
