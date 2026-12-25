@@ -44,7 +44,7 @@ def finish(im,k,base='#0b0a0c',low=.80,th=None,tz=1.,strokes=1):
     # 살짝 또렷하게
     im=cv2.addWeighted(im.astype(np.uint8),1.35,cv2.GaussianBlur(im.astype(np.uint8),(0,0),1.6),-.35,0)
     from PIL import Image
-    p=Image.fromarray(im[...,::-1]); p.save(f'b/s_ch{k}.webp',quality=82,method=6); tw=H/tz*210/312; x=th*W; y0=(H-H/tz)*.45; x=min(max(x,tw/2),W-tw/2); p.crop((int(x-tw/2),int(y0),int(x+tw/2),int(y0+H/tz))).resize((210,312),Image.LANCZOS).save(f'b/s_ch{k}t.webp',quality=84,method=6); print(k,os.path.getsize(f'b/s_ch{k}.webp')//1024,'KB',os.path.getsize(f'b/s_ch{k}t.webp')//1024,'KB')
+    p=Image.fromarray(im[...,::-1]); p.save(f'b/s_ch{k}.webp',quality=82,method=6); print(k,os.path.getsize(f'b/s_ch{k}.webp')//1024,'KB')
 def lines(n,a,ln,sp,seed,w=1,area=(0,0,W,H)): # 빗줄기·화살비 바탕
     r=np.random.default_rng(seed); m=np.zeros((H,W),np.uint8)
     for _ in range(n):

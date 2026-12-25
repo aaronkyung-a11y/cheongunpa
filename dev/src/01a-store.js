@@ -23,7 +23,7 @@ const again = async (u, fn) => { for (let i = 0; ; i++) try { if (i > 1) return 
 const getJ = async u => { for (let i = 0; ; i++) try { return JSON.parse(await (await STORE.get(u)).text()); } catch (e) { if (i) throw e; await STORE.drop(u); } };
 // 처음 한 번: 장수·병사·전장을 모두 받아야 시작할 수 있다. 음악과 이야기 그림은 그 뒤에 조용히 받는다
 const BULK = {
-  need: Object.keys(FP).filter(u => u[0] === 'm' && !/_2\.webp$/.test(u) || /^b\/(g_|sky_|t_|flora|mount)/.test(u) || /^a\/(hit|sfx|v_gr)\./.test(u)), ok: false, bad: 0,
+  need: Object.keys(FP).filter(u => u[0] === 'm' && !/_2\.webp$/.test(u) || /^b\/(g_|sky_|t_|th_|flora|mount)/.test(u) || /^a\/(hit|sfx|v_gr)\./.test(u)), ok: false, bad: 0,
   async run(show) {
     this.bad = 0; await STORE.open(); const size = u => FP[u][1], all = this.need.reduce((s, u) => s + size(u), 0), L = this.need.filter(u => !STORE.has(u)); let got = all - L.reduce((s, u) => s + size(u), 0); const first = got; show(got, all, first); let i = 0, bad = 0;
     await Promise.all(Array.from({ length: 8 }, async () => { while (i < L.length) { const u = L[i++]; try { await STORE.get(u); got += size(u); show(got, all, first); } catch (e) { bad++; } } }));

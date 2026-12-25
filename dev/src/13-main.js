@@ -21,7 +21,7 @@ function tune(fps) {
   if (T.cap) { if (fps < 21 && ++T.slow >= 3) { T.cap = T.slow = 0; T.tries = 0; } return; }
   if (fps < 41) { if (++T.slow < 2) return; T.slow = 0; const p = { fps, res: Q.res, level: Q.level }; if (Q.res > .82) Q.res = Math.max(.8, Q.res - (fps < 28 ? .2 : .1)); else if (Q.level > 0) { Q.level--; Q.res = 1; } else return; T.prev = p; applyQuality(); store.set('qa', { l: Q.level, r: Q.res }); } else T.slow = 0;
 }
-applyQuality(); setupUI(); MENU.enter(); UI.scr('title'); window.__cgp = 1; frame(.016); $('#load').classList.add('off');
+applyQuality(); setupUI(); MENU.enter(); UI.scr('title'); window.__cgp = 1; window.__TEST ? THUMB.go() : setTimeout(() => THUMB.go(), 1500); frame(.016); $('#load').classList.add('off');
 // 첫 화면: 다 받을 때까지 '눌러서 시작' 대신 얼마나 받았는지 보여 준다
 function boot() {
   const T = $('#tap'), s = T.children[0], d = $('#dl'), go = $('#dlgo'), mb = b => (b / 1048576).toFixed(b < 1e7 ? 1 : 0); let at = 0, tm = 0;

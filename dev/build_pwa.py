@@ -19,7 +19,7 @@ open(D+'/sw.js','w').write(rd('pwa/sw.js').replace('__VER__',ver).replace('__MAN
 for f in ('README.md','CHANGELOG.md','VERSION'): 
     if os.path.exists(R+'/'+f): shutil.copy(R+'/'+f,D)
 os.makedirs(D+'/dev',exist_ok=True); shutil.copytree(R+'/src',D+'/dev/src'); shutil.copytree(R+'/pwa',D+'/dev/pwa')
-for f in 'build.py build_pwa.py conv.py bake.py horse.py prop.py sol_lo.py simp.mjs img_build.py aud_build.py vo_build.py vo2_build.py voices.py story.py seg.py head.py heads.sh sol_head.py face_lm.py simph.mjs hit_build.py scn_build.py vo3_build.py headfit.py recolor.py vo4_build.py legcut.py rel.py tts.py tale4.py vo5_build.py art4c.py kuwa.c'.split(): shutil.copy(R+'/'+f,D+'/dev/')
+for f in 'build.py build_pwa.py conv.py bake.py horse.py prop.py sol_lo.py simp.mjs img_build.py aud_build.py vo_build.py vo2_build.py voices.py story.py seg.py head.py heads.sh sol_head.py face_lm.py simph.mjs hit_build.py scn_build.py vo3_build.py headfit.py recolor.py vo4_build.py legcut.py rel.py tts.py tale4.py vo5_build.py art4c.py kuwa.c thumb_build.py'.split(): shutil.copy(R+'/'+f,D+'/dev/')
 os.makedirs(D+'/dev/art4',exist_ok=True); [shutil.copy(f'{R}/test/{f}',D+'/dev/art4/') for f in ('art4.py','art4.js','cut4.js')]
 os.makedirs(D+'/versions',exist_ok=True)
 for d in sorted(glob.glob(R+'/versions/src-v*')): shutil.copytree(d,D+'/versions/'+os.path.basename(d))
