@@ -115,7 +115,7 @@ function applyQuality() {
 }
 function resize() {
   const iw = window.innerWidth, ih = window.innerHeight, rot = ih > iw * 1.05, w = rot ? ih : iw, h = rot ? iw : ih;
-  VIEW.w = w; VIEW.h = h; VIEW.rot = rot; $('#rot').style.display = rot ? '' : 'none';
+  VIEW.w = w; VIEW.h = h; VIEW.rot = rot; $('#rot').style.display = rot ? '' : 'none'; document.documentElement.classList.toggle('rot', rot);
   const app = $('#app'); app.style.width = w + 'px'; app.style.height = h + 'px'; app.style.transform = rot ? `translateX(${iw}px) rotate(90deg)` : 'none';
   renderer.setPixelRatio(1); const rw = Math.max(16, Math.round(w * Q.dpr)), rh = Math.max(16, Math.round(h * Q.dpr));
   renderer.setSize(rw, rh, false); post.size(rw, rh, Q.level > 0 ? 4 : 0, Q.bloom); camera.aspect = w / h; camera.updateProjectionMatrix();
