@@ -40,17 +40,17 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 #sel .side{position:absolute;right:0;top:0;bottom:0;width:min(52cqw,calc(var(--u)*92));padding:calc(var(--u)*5) calc(var(--u)*5) calc(var(--u)*4) calc(var(--u)*7.4);background:linear-gradient(90deg,#0a090a00,#0a090ad9 16%,#0a090af2);display:flex;flex-direction:column;gap:calc(var(--u)*2.6)}
 #sel .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:calc(var(--u)*1)}
 .gc{position:relative;height:calc(var(--u)*13.4);background:#d8cfbd0f;border-bottom:1px solid var(--line);overflow:hidden;text-align:left;transition:background .15s}
-.gc i{position:absolute;right:calc(var(--u)*0);top:calc(var(--u)*-.4);font-style:normal;font-size:calc(var(--u)*7.6);line-height:1.15;opacity:.4}
+.gc i{position:absolute;right:calc(var(--u)*0);top:calc(var(--u)*-.4);font-style:normal;font-size:calc(var(--u)*7.2);line-height:1.15;opacity:.45}
 .gc b{position:absolute;left:calc(var(--u)*1.1);bottom:calc(var(--u)*1.4);font-size:calc(var(--u)*3.9);white-space:nowrap;line-height:1}
-.gc em{position:absolute;left:calc(var(--u)*1.1);top:calc(var(--u)*1.2);font-style:normal;font-size:max(10.5px,calc(var(--u)*2.7));opacity:.75}
-.gc.l b{font-size:calc(var(--u)*3.05);letter-spacing:-.05em;left:calc(var(--u)*.8);bottom:calc(var(--u)*1.7)}.gc.l em{letter-spacing:-.06em}.gc.on{background:var(--paper);color:var(--ink)}.gc.on i{color:var(--red);opacity:1}
+.gc em{position:absolute;left:calc(var(--u)*.7);top:calc(var(--u)*1.1);font-style:normal;font-size:max(9.5px,calc(var(--u)*2.5));line-height:1;letter-spacing:.04em;writing-mode:vertical-rl;text-orientation:upright;opacity:.8}
+.gc.l b{font-size:calc(var(--u)*3.05);letter-spacing:-.05em;left:calc(var(--u)*.8);bottom:calc(var(--u)*1.7)}.gc.on{background:var(--paper);color:var(--ink)}.gc.on i{color:var(--red);opacity:1}
 #sel.wait .nm{animation:pul .8s infinite}
 #hi{flex:1;display:flex;flex-direction:column;gap:calc(var(--u)*1.2);min-height:0}
 #hi p{margin:0;font-size:max(13px,calc(var(--u)*3.8))}
 .sk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*1.8)}
 .sk div{border-top:calc(var(--u)*.5) solid var(--tc,var(--red));padding-top:calc(var(--u)*1)}
 .sk b{display:block;font-size:calc(var(--u)*4);line-height:1.15}.sk span{font-size:max(12px,calc(var(--u)*3.15));opacity:.9;line-height:1.35;word-break:keep-all;display:block}
-#sel .nm{position:absolute;left:max(calc(var(--u)*6),var(--sl));bottom:calc(var(--u)*7)}
+#sel .nm{position:absolute;left:max(calc(var(--u)*6),var(--sl));bottom:calc(var(--u)*7);pointer-events:none}#sel .vw{position:absolute;inset:0;touch-action:none}#sel .tip{position:absolute;left:max(calc(var(--u)*6),var(--sl));bottom:calc(var(--u)*2.2);margin:0;font-size:max(11px,calc(var(--u)*2.8));opacity:.6;pointer-events:none}
 #sel .nm .br{font-size:calc(var(--u)*24);line-height:1;display:block}#sel .nm .hd{font-size:calc(var(--u)*8.4);line-height:1.1}#sel .nm small{font-size:max(12px,calc(var(--u)*3.6));margin-left:calc(var(--u)*1.6)}
 .go{height:calc(var(--u)*11.5);min-height:44px;background:var(--red);font-size:calc(var(--u)*5.2);letter-spacing:.12em;flex:none}
 .go:active,.gc:active,.st:active,.op:active{filter:brightness(1.25)}
@@ -171,8 +171,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 #sub b{display:block;font-size:max(12px,calc(var(--u)*3));color:var(--tc);line-height:1.3}#sub .zh{display:block;font-size:calc(var(--u)*7);line-height:1.2;color:#efe6d4}#sub p{margin:0;font-family:"Noto Serif KR",serif;font-weight:600;font-size:max(13px,calc(var(--u)*3.9));line-height:1.5;word-break:keep-all}#sub.nar p{font-size:max(14px,calc(var(--u)*4.8));letter-spacing:.04em}
 #hud:not([style*="opacity: 0"])~#sub{bottom:8cqh;left:30cqw;right:34cqw}
 #hud~#sub.ct{left:5cqw;right:52cqw;bottom:6cqh;text-align:left}
-#ui:has(#sel.on) #sub{left:5cqw;right:41cqw;top:2.5cqh;bottom:auto}#ui:has(#sel.on) #sub .zh{font-size:min(calc(var(--u)*6),3.7cqw);white-space:nowrap}
-#stage{position:absolute;z-index:2;left:calc(var(--u)*9);top:17cqh;opacity:0;pointer-events:none;text-shadow:0 0 calc(var(--u)*3) #000}#stage.on{animation:stg 6.2s ease both}#stage .br{display:block;font-size:calc(var(--u)*24);line-height:1;color:var(--paper)}#stage b{display:block;margin-top:calc(var(--u)*2);font-size:calc(var(--u)*4.6)}#stage p{margin:calc(var(--u)*1) 0 0;font-size:max(13px,calc(var(--u)*3.5));color:#d8b878;font-weight:700}
+#ui:has(#lock.on) #sub{bottom:auto;top:15cqh}#ui:has(#sel.on) #sub{left:5cqw;right:41cqw;top:2.5cqh;bottom:auto}#ui:has(#sel.on) #sub .zh{font-size:min(calc(var(--u)*6),3.7cqw);white-space:nowrap}
+#stage{position:absolute;z-index:2;left:calc(var(--u)*9);top:17cqh;opacity:0;pointer-events:none;text-shadow:0 0 calc(var(--u)*3) #000}#stage.on{animation:stg 6.2s ease both}#stage .br{display:block;font-size:calc(var(--u)*24);line-height:1;color:var(--paper)}#stage b{display:block;margin-top:calc(var(--u)*2);font-size:calc(var(--u)*4.6)}#stage.ph{left:auto;right:calc(var(--u)*9);top:13cqh}#stage p{margin:calc(var(--u)*1) 0 0;font-size:max(13px,calc(var(--u)*3.5));color:#d8b878;font-weight:700}
 @keyframes stg{0%{opacity:0;transform:translateX(-2cqw)}16%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateX(1cqw)}}
 #flash{position:absolute;inset:0;background:#fff;opacity:0}
 /* 무한 난전 */
@@ -221,7 +221,7 @@ body.aiming #hud .bt:not([data-b=atk]),body.aiming #goal,body.aiming #stk{opacit
 <div id="tv" class="scr"><div class="mpw"></div><div class="vg"></div><div class="yr hd sh"></div><div class="pt"><span class="br"></span><b class="hd"></b></div><p class="hd"></p></div>
 <div id="camp" class="scr"><button class="back hd sh" data-go="bk">‹ 뒤로</button><div class="mny"></div><div class="chips"></div><div class="mid"><div class="who"></div><div class="wp"></div><div class="msg"></div></div><div class="rt"><h3 class="hd">무기의 혼</h3><div class="so"></div><h3 class="hd">비급 <small class="pt"></small></h3><div class="pk"></div></div></div>
 <div id="st" class="scr"><div class="bg"></div><div class="vg"></div><div class="hdr"><small></small><span class="br"></span><b class="hd"></b></div><div class="tx"><span class="zh"></span><p></p></div><button id="skip" class="hd sh">건너뛰기 ›</button></div>
-<div id="sel" class="scr"><button class="back hd sh" data-go="home">‹ 뒤로</button><div class="nm sh"><span class="br"></span><span class="hd"></span><small></small></div><div class="side"><div class="grid"></div><div id="hi"></div><button class="go hd" id="toStg">이 장수로</button></div></div>
+<div id="sel" class="scr"><i class="hit vw"></i><button class="back hd sh" data-go="home">‹ 뒤로</button><div class="nm sh"><span class="br"></span><span class="hd"></span><small></small></div><p class="tip sh">누르면 얼굴, 옆으로 밀면 돌려 보기</p><div class="side"><div class="grid"></div><div id="hi"></div><button class="go hd" id="toStg">이 장수로</button></div></div>
 <div id="stg" class="scr"><button class="back hd" data-go="sel">‹ 장수</button><div class="row"></div><div id="sinf"></div><div class="bar"><div class="seg" id="sm"></div><button class="op" id="rcb" data-go="rec">기록</button><div class="seg" id="sd"></div><button class="go hd" id="start">출진</button></div></div>
 <div id="pause" class="scr"><div class="box"><h2 class="hd">잠시 멈춤</h2><div class="mv"></div><div class="rowb"><button data-o="snd"></button><button data-o="mus"></button><button data-o="q"></button><button data-o="fx"></button><button data-o="aid"></button><button data-o="les">싸움 다시 배우기</button></div><div class="rowb"><button class="p" data-o="go">계속 싸우기</button><button data-o="re">처음부터</button><button data-o="quit">그만두기</button></div></div></div>
 <div id="res" class="scr"><div class="box"><div class="top"><div class="rk br"></div><div><h2 class="hd"></h2><div class="nums"></div></div></div><div class="why"></div><div class="rw"></div><div class="rowb"></div></div></div>
