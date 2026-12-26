@@ -221,7 +221,7 @@ const G = {
   asp: P => P.buff.rage > 0 ? 1.2 : 1.06,
   aim(P, R) { const im = hyp(P.ix, P.iz), want = im > .3 ? Math.atan2(P.ix, P.iz) : P.yaw; let b = null, bd = 1e9; this.each(P, (o, a) => { const x = a ? o.pos.x : o.x, z = a ? o.pos.z : o.z, d = hyp(x - P.pos.x, z - P.pos.z); if (d > R) return; const w = Math.abs(wrapA(Math.atan2(x - P.pos.x, z - P.pos.z) - want)); if (w > (im > .3 ? .75 : 1.5)) return; const q = d + w * 3 - (a ? 4 : 0); if (q < bd) { bd = q; b = Math.atan2(x - P.pos.x, z - P.pos.z); } }); P.yaw = b != null ? want + wrapA(b - want) * (im > .3 ? .8 : 1) : want; },
   // 컷인에 들어갈 때: 뛰어오른 중이었으면 땅에 세운다. 말은 update에서 컷인 동안 그리지 않는다(얼굴을 가리지 않게)
-  cineIn(...A) { for (const a of A) { a.mood && a.mood(COOL.has(a.id) ? 'grit' : 'roar', 1.3); a.pos.y = W.h(a.pos.x, a.pos.z); a.vy = 0; a.air = 0; a.dash = 0; if (a.vx) a.vx = a.vz = 0; } },
+  cineIn(...A) { for (const a of A) { a.mood && a.mood(a.id === 'diaochan' || a.id === 'sun' ? 'glare' : COOL.has(a.id) ? 'grit' : 'roar', 1.3); a.pos.y = W.h(a.pos.x, a.pos.z); a.vy = 0; a.air = 0; a.dash = 0; if (a.vx) a.vx = a.vz = 0; } },
   ult() { const P = this.P, M = P.M.U; P.gauge = 0; P.free(); P.blend = 0; this.cineIn(P); this.cine = { t: 0, d: 1.05 }; SFX.duckM(.25); SFX.gong(.9); SFX.charge(P, 1.6); UI.cut(P, M); VO.say(P, 4, .1); P.from.set(P.P); FXG.visible = false; for (const f of this.foes.concat(this.pals)) f.rig.group.visible = false; if (this.bbM) this.bbM.visible = false; this.soldiers(0, 0); },
   update(raw) {
     const P = this.P; if (!P) return; this.fxB = 7;
