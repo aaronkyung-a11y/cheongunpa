@@ -1,0 +1,33 @@
+// ───────────────────────── 01a. 파일 창고 ─────────────────────────
+// 게임 파일을 휴대폰에 한 번만 받아 두고 꺼내 쓴다. 지문이 바뀐 파일만 새로 받는다. 설치한 앱(sw.js)과 같은 창고를 쓴다.
+const FP = __FP__, wait = ms => new Promise(r => setTimeout(r, ms));
+const STORE = (() => {
+  const mem = new Map(), fly = new Map(), base = new URL('./', document.baseURI).href, key = u => base + u + '?h=' + FP[u][0]; let op = null, have = new Set(), old = new Map(), odd = 0;
+  const open = () => op || (op = (async () => { try { const c = await caches.open('cgp-files-1'); for (const r of await c.keys()) { const [p, h] = r.url.split('?h='), u = p.slice(base.length), f = FP[u]; if (!f || f[0] === h) have.add(r.url); else old.set(u, [...(old.get(u) || []), r.url]); } return c; } catch (e) { return null; } })());
+  async function pull(u) {
+    const f = FP[u], c = f ? await open() : null, k = f && key(u); if (c && have.has(k)) try { const r = await c.match(k); if (r) return await r.blob(); } catch (e) { }
+    if (c && old.has(u)) { for (const o of old.get(u)) try { await c.delete(o); } catch (e) { } old.delete(u); } // 예전 판의 서비스 워커가 예전 파일을 내주지 못하게 먼저 지운다
+    for (let i = 0; ; i++) try { // 지문 붙인 주소와 그냥 주소를 번갈아 다시 받는다
+      const r = await fetch(f && i % 2 === 0 ? `${u}?h=${f[0]}` : u); if (!r.ok) throw 0; const b = await r.blob(); let sure = 1; if (f && odd < 9 && b.size !== f[1]) { if (i < 3) throw 0; odd++; sure = 0; } // 크기가 다르면 예전 파일이다. 끝내 다르면 이번에만 쓰고 저장하지 않는다
+      if (f) { let ok = 0; if (c && sure) try { await c.put(k, new Response(b, { headers: { 'Content-Type': b.type || 'application/octet-stream' } })); have.add(k); ok = 1; } catch (e) { } if (!ok && (u[0] !== 'a' || f[1] < 4e5)) mem.set(u, b); } return b;
+    } catch (e) { if (i >= 4) throw e; await wait([250, 800, 2000, 4000][i]); }
+  }
+  return {
+    get disk() { return op && have.size > 0; }, open, has: u => mem.has(u) || have.has(key(u)),
+    get(u) { if (mem.has(u)) return Promise.resolve(mem.get(u)); let p = fly.get(u); if (!p) { p = pull(u); fly.set(u, p); const q = () => fly.delete(u); p.then(q, q); } return p; },
+    async drop(u) { mem.delete(u); if (!FP[u]) return; have.delete(key(u)); const c = await open(); if (c) try { await c.delete(key(u)); } catch (e) { } }
+  };
+})();
+// 그림: 창고에서 꺼내 쓰고, 깨졌으면 버리고 다시 받는다
+const again = async (u, fn) => { for (let i = 0; ; i++) try { if (i > 1) return await fn(FP[u] ? `${u}?h=${FP[u][0]}` : u); const o = URL.createObjectURL(await STORE.get(u)); try { return await fn(o); } finally { setTimeout(() => URL.revokeObjectURL(o), 5000); } } catch (e) { if (i > 2) throw e; if (i < 1) await STORE.drop(u); } };
+const getJ = async u => { for (let i = 0; ; i++) try { return JSON.parse(await (await STORE.get(u)).text()); } catch (e) { if (i) throw e; await STORE.drop(u); } };
+// 처음 한 번: 장수·병사·전장을 모두 받아야 시작할 수 있다. 음악과 이야기 그림은 그 뒤에 조용히 받는다
+const BULK = {
+  need: Object.keys(FP).filter(u => u[0] === 'm' && !/_2\.webp$/.test(u) || /^b\/(g_|sky_|t_|th_|flora|mount)/.test(u) || /^a\/(hit|sfx|v_gr)\./.test(u)), ok: false, bad: 0,
+  async run(show) {
+    this.bad = 0; await STORE.open(); const size = u => FP[u][1], all = this.need.reduce((s, u) => s + size(u), 0), L = this.need.filter(u => !STORE.has(u)); let got = all - L.reduce((s, u) => s + size(u), 0); const first = got; show(got, all, first); let i = 0, bad = 0;
+    await Promise.all(Array.from({ length: 8 }, async () => { while (i < L.length) { const u = L[i++]; try { await STORE.get(u); got += size(u); show(got, all, first); } catch (e) { bad++; } } }));
+    this.bad = bad; this.ok = !bad; return this.ok;
+  },
+  async rest(busy) { for (const u of Object.keys(FP)) { if (STORE.has(u) || !STORE.disk && u[0] === 'a') continue; while (busy()) await wait(3000); try { await STORE.get(u); } catch (e) { await wait(8000); } } }
+};
