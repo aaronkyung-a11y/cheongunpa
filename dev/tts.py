@@ -14,7 +14,7 @@ class TTS:
         d=glob.glob('/tmp/asr/x_sherpa-onnx-sense*/*')[0]; s.r=so.OfflineRecognizer.from_sense_voice(model=d+'/model.int8.onnx',tokens=d+'/tokens.txt',language='zh',use_itn=False,num_threads=2)
         s.e=so.SpeakerEmbeddingExtractor(so.SpeakerEmbeddingExtractorConfig(model='/tmp/tts/spk.onnx',num_threads=2)); s.V,s.X,s.L,s.C=tabs(); s.c={}
     def clip(s,f,a,d): # a/파일의 한 토막(24k)
-        if f not in s.c: s.c[f]=pcm(f'a/{f}.mp3',1,24000)
+        if f not in s.c: s.c[f]=pcm(f'raw/{f}.mp3' if os.path.exists(f'raw/{f}.mp3') else f'a/{f}.mp3',1,24000)
         return s.c[f][int(a*24000):int((a+d)*24000)].astype(np.float32)
     def ref(s,k,i): # 본보기: 장수의 i째 줄 / nar:ch14의 i째 줄
         if k.startswith('n_'): c=next(c for c in s.C if 'n_'+c['id']==k); return s.clip(k,*s.X[k][i]),(c['pro']+c['epi'])[i][0]

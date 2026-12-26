@@ -36,7 +36,12 @@ pangde:dash,3,백마참 白馬斬/cross,2,대관도 擡棺>dash,5,백마참 白�
 zhoutai:pulse,3,혈전 血戰/behind,3,불굴 不屈>pulse,4,혈전 血戰/dash,4,혈로 血路
 huche:pulse,3,신력 神力/dash,2,돌격 突擊>pulse,4,신력 神力/dash,3,돌격 突擊
 gaoshun:cav,2,함진영 陷陣營/fan,2,방패베기 盾斬>cav,3,함진영 陷陣營/cross,3,함진필살 必殺
-zhonghui:fan,2,비검 飛劍/cav,2,십만대군 十萬>fan,3,비검 飛劍/cross,3,야심의 검 野心`.split('\n')) { const [id, b] = q.split(':'); DUP[id] = b.split('>').map(p => p.split('/').map(s => { const [k, n, r] = s.split(','), w = r.split(' '), e = /^[fb]$/.test(w[w.length - 1]) ? w.pop() : '', han = w.pop(); return { k, n: +n, name: w.join(' '), han, e }; })); }
+zhonghui:fan,2,비검 飛劍/cav,2,십만대군 十萬>fan,3,비검 飛劍/cross,3,야심의 검 野心
+menghuo:pulse,3,만왕진동 蠻王/dash,2,들소돌진 野牛>pulse,4,만왕진동 蠻王/cross,2,남만선풍 南蠻
+luxun:grid,2,화소연영 火燒連營 f/chase,4,유성화 流星火 f>grid,3,화소연영 火燒連營 f/chase,6,유성화 流星火 f
+dengai:behind,3,음평기습 陰平奇襲/pulse,2,산사태 山崩>behind,4,음평기습 陰平奇襲/dash,4,등산돌격 登山
+hanxuan:snipe,3,태수의 쇠뇌 太守弩/fan,2,의심의 칼 疑刀>snipe,4,태수의 쇠뇌 太守弩/cav,2,장사 기병 長沙騎
+xuhuang:fan,2,백염부 白焰斧/pulse,3,장구직입 長驅直入>fan,3,백염부 白焰斧/dash,4,장구직입 長驅直入`.split('\n')) { const [id, b] = q.split(':'); DUP[id] = b.split('>').map(p => p.split('/').map(s => { const [k, n, r] = s.split(','), w = r.split(' '), e = /^[fb]$/.test(w[w.length - 1]) ? w.pop() : '', han = w.pop(); return { k, n: +n, name: w.join(' '), han, e }; })); }
 const DU = {
   R: 11.5, floor: f => f.maxhp * [0, .62, .3, 0][f.dsg] + (f.dsg === 3 ? .5 : 0),
   // 총대장으로 나온 이름난 장수에게 결전을 건다
@@ -44,7 +49,7 @@ const DU = {
   load(id) { const L = LINE6[id]; L && VO.load(L[0]); },
   say(f, i) { const L = LINE6[f.id]; if (!L) { VO.foe(f, i ? 4 : 0); return; } const d = (VOX[L[0]] || [])[L[1] + i]; UI.line(f.L.ko, L[2 + i * 2], (d ? d[1] : 2) + .7, L[3 + i * 2], f.L.tint); VO.clip(L[0], L[1] + i, { rev: .5 }); },
   // 체력 고비에 닿으면 멈추어 세우고 다음 단계로
-  gate(f, dir) { if (f.dsg < 3) { f.hp = this.floor(f); this.phase(f, f.dsg + 1); return true; } if (G.net || G.en || G.fin || window.__NOFIN) return false; f.hp = 1; this.fin(f, dir); return true; },
+  gate(f, dir) { if (f.dsg > 2 && G.cp && G.cp.trc && f.boss) { f.hp = this.floor(f); G.truce(f); return true; } if (f.dsg < 3) { f.hp = this.floor(f); this.phase(f, f.dsg + 1); return true; } if (G.net || G.en || G.fin || window.__NOFIN) return false; f.hp = 1; this.fin(f, dir); return true; },
   clear(f) { f.duT = (f.duT || 0) + 1; f.du = 0; f.ai && (f.ai.pend = null); f.tele = 0; f.op = f.gd = f.opN = 0; f.rk = (f.rk || 0) + 1; f.vis6 && this.appear(f); },
   phase(f, n) {
     f.dsg = n; this.clear(f); f.free(); f.inv = 2; f.pArm = 2.5; f.poise = f.pmax; f.jug = 0; f.ai.t = 1.2; f.ai.pt = n > 2 ? .3 : .5; f.ai.p1 = 1; f.ai.sp = rand(6, 9); const P = G.P; if (G.net && !G.guest) G.pEv(['du', f.nid, n]); this.show6(f, n); if (n === 2 && !G.en && !['escort'].includes(G.kind)) this.arena(f); if (!G.net && !window.__NOCINE && !G.en) { G.stage(f, 2.4); const e = $('#stage'); e.children[0].textContent = n > 2 ? '死鬪' : '決戰'; e.children[1].textContent = n > 2 ? `${f.L.ko}, 마지막 고비` : `총대장 ${f.L.ko}`; }
@@ -55,7 +60,7 @@ const DU = {
   // ── 병사들이 둘러선 판 ──
   arena(f) {
     const P = G.P, R = this.R, mx = Math.max(6, W.R - R - 6); let x = (P.pos.x + f.pos.x) / 2, z = (P.pos.z + f.pos.z) / 2; const d = hyp(x, z); if (d > mx) { x *= mx / d; z *= mx / d; } if (W.bx) x = clamp(x, -Math.max(0, W.bx - R), Math.max(0, W.bx - R)); if (W.gates.length) for (const g of W.gates) if (!g.open && z < g.z + R + 3 && z > g.z - R) z = g.z + R + 3;
-    G.duR = { x, z, R, t: 0, f, yb: Math.atan2(f.pos.x - x, f.pos.z - z), n: [0, 0], bt: 0 }; READ.sq = null; READ.tT = 99; G.arrows.length = 0; for (const s of G.S) { s.arI = null; s.ord = null; s.sh = 0; } if (G.net && !G.guest) G.pEv(['ar', f.nid, f2(x), f2(z), f2(G.duR.yb)]);
+    G.talk_ && G.talk_('duel', f); G.duR = { x, z, R, t: 0, f, yb: Math.atan2(f.pos.x - x, f.pos.z - z), n: [0, 0], bt: 0 }; READ.sq = null; READ.tT = 99; G.arrows.length = 0; for (const s of G.S) { s.arI = null; s.ord = null; s.sh = 0; } if (G.net && !G.guest) G.pEv(['ar', f.nid, f2(x), f2(z), f2(G.duR.yb)]);
   },
   end() { G.duR = null; for (const s of G.S) s.arI = null; READ.tT = rand(8, 14); $('#boss').classList.remove('du'); },
   bound(p) { const q = G.duR; if (!q) return; const f = q.f; if (p !== G.P.pos && p !== f.pos && !(G.net && p === G.net.R.pos)) return; const dx = p.x - q.x, dz = p.z - q.z, d = hyp(dx, dz), R = q.R - .7; if (d > R) { const k = d > R + 6 ? .12 : 1; p.x = q.x + dx / d * lerp(d, R, k); p.z = q.z + dz / d * lerp(d, R, k); } },

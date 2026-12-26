@@ -20,8 +20,8 @@ Object.assign(G, {
   pals: [],
   // 장수의 이야기 대사 0·1·2
   lead() { return this.net && this.guest ? this.net.R : this.P; },
-  tell(i, at = 0) { if (!this.ch || this.guest && !this.nx) return; const k = 't' + i; if (this.evd[k]) return; this.evd[k] = 1; if (this.net && !this.guest) this.pEv(['tl', i, f2(at)]); const go = () => { if (this.on || this.over) VO.ext(this.lead(), this.ch.li + i); }; at ? FX.after(at, go) : go(); },
-  foeSay(f, at = .25) { if (this.ch && VO.tk(`${this.ch.id}.${f.id}`, f.L.ko, f.L.tint, at)) return; if (this.ch && LCH[f.id] === this.ch.id && LINES[f.id] && LINES[f.id][7]) { VO.line(f, 7, at, .95, 1); return; } if (LINES[f.id]) { VO.foe(f, 0, at); return; } if (this.ch && FLINE && Object.values(FLINE).some(L => L.some(l => l[2] === f.id))) { VO.fext(f.id, at); return; } VO.foe(f, 0, at); },
+  tell(i, at = 0) { if (!this.ch || this.guest && !this.nx) return; const k = 't' + i; if (this.evd[k]) return; this.evd[k] = 1; if (this.net && !this.guest) this.pEv(['tl', i, f2(at)]); const go = () => { if (this.on || this.over) this.ch.say ? this.sayN(5 + i, this.lead().L, this.ch.say[i]) : VO.ext(this.lead(), this.ch.li + i); }; at ? FX.after(at, go) : go(); },
+  foeSay(f, at = .25) { if (this.ch && this.ch.foe && this.sayF(f.id, at, f)) return; if (this.ch && VO.tk(`${this.ch.id}.${f.id}`, f.L.ko, f.L.tint, at)) return; if (this.ch && LCH[f.id] === this.ch.id && LINES[f.id] && LINES[f.id][7]) { VO.line(f, 7, at, .95, 1); return; } if (LINES[f.id]) { VO.foe(f, 0, at); return; } if (this.ch && FLINE && Object.values(FLINE).some(L => L.some(l => l[2] === f.id))) { VO.fext(f.id, at); return; } VO.foe(f, 0, at); },
   pal(id, x, z) { const f = new Actor(id, 0, 0); f.maxhp = f.hp = 900; f.pmax = f.poise = 120; f.pos.set(x, 0, z); f.yaw = PI; f.pal = 1; f.atk *= .8; f.ai = { t: 1, side: 1, sp: rand(5, 9), tm: 0 }; f.tag = UI.tag(f); f.tag.classList.add('pal'); this.pals.push(f); return f; },
   palBrain(f, dt) {
     if (f.vip) return this.vipBrain(f, dt);
@@ -35,7 +35,7 @@ Object.assign(G, {
   palsUp(dt) { this.coopTick(dt, dt); for (const f of this.pals) { if (this.cine && this.net && (f === this.cine.co || f === this.cine.q)) continue; if (this.intro) f.ix = f.iz = 0; else if (f.net) this.netR(f, dt); else this.palBrain(f, dt); f.update(dt); } },
   // 이야기 싸움의 시작
   storyBegin() {
-    const c = this.cp, P = this.P; if (c.ride && HORSE.ok) P.callHorse(1); if (this.guest) { if (c.ev === 'beacon') { this.beaconBegin(); this.sleep = 0; } UI.mission(c.w); return; } if (c.cavA) this.squad(0, 0, 57, 9, { r: 6, kind: 'cav', yaw: PI }); if (c.ev === 'sleep') this.sleep = 14; if (c.ev === 'beacon') this.beaconBegin(); UI.mission(c.w);
+    const c = this.cp, P = this.P; if (c.ride && HORSE.ok) P.callHorse(1); if (this.guest) { this.talk_('both0'); if (c.ev === 'beacon') { this.beaconBegin(); this.sleep = 0; } UI.mission(c.w); return; } if (c.cavA) this.squad(0, 0, 57, 9, { r: 6, kind: 'cav', yaw: PI }); if (c.ev === 'sleep') this.sleep = 14; if (c.ev === 'beacon') this.beaconBegin(); UI.mission(c.w); this.talk_('begin');
   },
   storyOpen() { if (this.guest) return; const c = this.cp, id = this.ch.id; if (id === 'ch03' || id === 'ch13') this.tell(1, 5); if (id === 'ch11') this.tell(1, 2); if (c.ev === 'duel') FX.after(1.2, () => { if (!this.on) return; const f = this.officer('huaxiong', 0, this.P.pos.z - 24); this.duel = { f, t: 75 }; }); },
   storyTick(raw, dt) {
@@ -51,6 +51,7 @@ Object.assign(G, {
     if (this.ch.id === 'ch04' && this.gd < 60) this.tell(1); if (this.ch.id === 'ch12' && W.bases.some(b => b.warn)) this.tell(1);
   },
   storyDown(A) {
+    this.talk_('down', A);
     if (this.duel && A === this.duel.f) { this.duel.done = 1; this.hud = ''; if (this.duel.t > 0) { this.bonus += 260; this.pEv(['bn', 260]); this.evd.t1 = 0; FX.after(2.4, () => { UI.big('술은 아직 따뜻하다', '溫酒'); this.tell(1, .4); }); } }
   },
   // 안량: 일산 아래에서 기다린다 / 조조: 말을 타고 달아난다

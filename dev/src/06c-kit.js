@@ -32,7 +32,9 @@ const KIT = (() => {
     // 서량 철기(마초): 흰 상복 띠를 두른 털모자
     xl: { cut: 1, hl: ['#8a8478', .7], ar: ['#5c5850', .6], pt: ['#b8b0a0', .5], sh: ['#b8b0a0', '#5a4634'], wp: 'tassel', wc: '#efeae0', head(b, q, k) { const F = ['#d8d0c0', '#c4bba8', '#e6dfd2']; if (k !== 'heavy') { bare(b, q); b.add(E(0, .09, -.092, .1, .098, .112, N(q), N(q * .7)), '#8a8478'); } fur(b, .062, -.09, .1, .112, .9, .034, F[0], q); if (q > 5) fur(b, .072, -.09, .098, .11, 1.1, .028, F[2], q, 1); b.add(tail(.0, .05, -.22, .03, -.26, -.05, .03, q), '#f0ebe0'); } }
   };
-  K.ally = K.yuan;
+  // 남만: 등나무 갑옷과 방패, 붉은 머리띠에 새의 깃
+  K.man = { cut: 1, hl: ['#7a5628', .85], ar: ['#94723a', .82], pt: ['#5a4a30', .6], sh: ['#a4803e', '#4a3418'], wp: 'fork', head(b, q, k) { bare(b, q); b.add(loft([[0, .03, -.09, .0985, .106, .114], [0, .07, -.092, .0965, .104, .114]], N(q * 1.3), { noCap: 1 }), '#a83a1c'); plume(b, q, .1, -.14, .2, .04, .05, ['#c8401e', '#2a8a72']); if (q > 5) { b.add(spike([.04, .06, .02], [.05, .16, .0], [.07, .3, -.05], .014, .003, 4, .4, 3), '#e8dcc0'); for (const s of [1, -1]) b.add(tor(.026, .006, 4, 8).applyMatrix4(TM(s * .094, -.055, -.08, 0, PI / 2)), '#c8a040'); for (let i = -2; i <= 2; i++) b.add(E(i * .032, -.165 - .01 * Math.abs(i), .0 - .012 * Math.abs(i), .011, .017, .01, 4, 3), '#e8dcc0'); } } };
+  K.ally = K.yuan; K.han = K.shu; K.cs = K.zhang;
   const of = s => K[!s ? 'wei' : s.ko === '서량군' ? 'xl' : s.ko === '왕윤군' ? 'lv' : s.id] || K.wei;
   // 무기 끝에 덧붙이는 것: 갈퀴·가지날·말총
   const arm = (b, q, kit, tip, dir) => { const y = new V3(0, 1, 0), Q = new Quat().setFromUnitVectors(y, dir), at = (o, g) => g.applyMatrix4(new M4().compose(tip.clone().addScaledVector(dir, o), Q, new V3(1, 1, 1)));

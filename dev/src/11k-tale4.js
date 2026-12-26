@@ -5,7 +5,7 @@ Object.assign(CHP, {
   ch17: { A: 'wu', foe: ['shu', '관우군', '#1f5a3a'], b: [1.4, 1.12], k: 'blitz', off: ['liaohua', 'guanping', 'zhoucang'], boss: 'guanyu', pal: 'ganning', ev: 'beacon', song: 'hefei', st: { ko: '강릉', han: '江陵', yr: '건안 24년 겨울', say: ['강가의 불빛은 아직 아무것도 모른다.', '첫 봉화가 오르면, 모든 것이 끝난다.'] }, rec: 16, w: '봉화가 오르기 전에 봉화대 네 곳을 꺾어라' },
   ch18: { A: 'shu', b: [1.12, 1.02], off: ['huli', 'dengai', 'guohuai'], boss: 'zhonghui', pal: ['liaohua', 'wangping'], ev: 'edict', song: 'maicheng', rec: 20, w: '검각의 문을 지켜라' }
 });
-const ENDT = ['ch09', 'ch11', 'ch13', 'ch14', 'ch15', 'ch16', 'ch17', 'ch18'], CHN = i => i < 14 ? `${i + 1}장` : `외전 ${i - 13}`;
+const ENDT = ['ch09', 'ch11', 'ch13', 'ch14', 'ch15', 'ch16', 'ch17', 'ch18'];
 Object.assign(G, {
   // ── 나루까지: 조조는 허저 곁에서만 움직인다 ──
   escortBegin() {
@@ -36,6 +36,7 @@ Object.assign(G, {
   },
   // 네 장의 사건
   tick4(raw, dt) {
+    this.both8(dt); if (!this.over) this.talk_('tick', raw, dt);
     const c = this.cp, P = this.P, E = this.evd, B = this.foes.find(f => f.boss && !isDead(f)); if (this.over) return;
     if (c.ev === 'ritual') { // 병든 몸: 숨이 잦아들지만, 벨 때마다 돌아온다. 공세를 견딜수록 하늘이 답한다
       if (!this.intro && P.st !== 'dead' && P.hp > P.maxhp * .45) P.hp -= P.maxhp * .0045 * dt; if (this.kk == null) this.kk = this.ko; if (this.ko > this.kk) { P.hp = Math.min(P.maxhp, P.hp + (this.ko - this.kk) * P.maxhp * .0035); this.kk = this.ko; } if (!E.sick && this.time > 12) { E.sick = 1; UI.toast('병이 깊다. 숨이 잦아들지만, 싸우는 동안은 버틴다'); }
