@@ -4,7 +4,7 @@ const PKEYS = 'hx hy hz spin pit tw ln rl hw hp wy wp gx gy gz lm ly lp lx lv lz
 const K = Object.fromEntries(PKEYS.map((k, i) => [k, i])), NP = PKEYS.length;
 const mkPose = (o, base) => { const P = base ? base.slice() : new Float32Array(NP); for (const k in o) if (k in K) P[K[k]] = o[k]; return P; };
 const STY = {
-  pole: { idle: { hy: -.11, tw: -30, ln: 8, wy: 20, wp: 15, gx: -.3, gy: -.2, gz: .06, lm: 1, sl: .44, flx: .13, flz: .27, frx: -.2, frz: -.24, frp: 6, hw: 10 }, auto(a, p) { return [-.1 + .3 * Math.sin(a), -.13 + .24 * Math.sin(p), .12 + .25 * Math.cos(a)]; }, lm: 1 },
+  pole: { idle: { hy: -.11, tw: -30, ln: 8, wy: 20, wp: 15, gx: -.3, gy: -.2, gz: .06, lm: 1, sl: .44, lx: .33, lv: -.12, lz: .12, flx: .13, flz: .27, frx: -.2, frz: -.24, frp: 6, hw: 10 }, auto(a, p) { return [-.1 + .3 * Math.sin(a), -.13 + .24 * Math.sin(p), .12 + .25 * Math.cos(a)]; }, lm: 1 },
   sword: { idle: { hy: -.1, tw: -26, ln: 8, wy: -14, wp: 38, gx: -.24, gy: -.26, gz: .22, lm: 0, lx: .22, lv: -.14, lz: .24, flx: .14, flz: .26, frx: -.19, frz: -.22, frp: 6, hw: 10 }, auto(a, p) { return [-.15 + .36 * Math.sin(a), -.06 + .3 * Math.sin(p), .13 + .32 * Math.cos(a)]; }, lm: 0 },
   dual: { idle: { hy: -.08, tw: -12, ln: 9, wy: -30, wp: 34, gx: -.3, gy: -.22, gz: .2, lm: 2, ly: 34, lp: 12, lx: .28, lv: -.24, lz: .26, flx: .13, flz: .18, frx: -.15, frz: -.2 }, auto(a, p) { return [-.14 + .36 * Math.sin(a), -.06 + .3 * Math.sin(p), .13 + .32 * Math.cos(a)]; }, lm: 2 },
   fan: { idle: { hy: -.02, tw: -10, ln: 0, wy: 16, wp: 62, gx: -.13, gy: -.12, gz: .24, lm: 0, lx: .2, lv: -.34, lz: -.12, flx: .1, flz: .07, frx: -.12, frz: -.08 }, auto(a, p) { return [-.12 + .34 * Math.sin(a), -.04 + .34 * Math.sin(p), .13 + .3 * Math.cos(a)]; }, lm: 0 }
@@ -44,10 +44,19 @@ const depthSk = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacki
 
 const _z0 = new V3(1e-4, 1e-4, 1e-4), _g7 = new V3(), _g8 = new V3(), _g9 = new V3();
 const DIM0 = { hy: .98, sp: .13, ch: .19, nk: .235, hd: .073, sx: .212, sy: .17, sz: 0, ua: .28, fa: .255, pm: .045, px: 0, lx: .095, ly: -.03, th: .44, sh: .425, an: .085, bk: .112, hb: .12, sb: .2 };
+// 몸통 두께: 엉덩이에서 잰 높이마다 [옆, 앞, 뒤]. 배가 나온 장수의 자루와 팔이 몸을 뚫지 않게 하는 데 쓴다
+const PB = 14, PY0 = -.24, PST = .065;
+function thick(hi) {
+  if (hi.pf) return hi.pf; const g = hi.geo.attributes, p = g.position, I = g.skinIndex, Wt = g.skinWeight, hy = hi.d.hy, b = Array.from({ length: PB }, () => [[], [], []]);
+  for (let i = 0; i < p.count; i++) { let w = 0; for (let j = 0; j < 4; j++) if (I.getComponent(i, j) < 3) w += Wt.getComponent(i, j); if (w < .72) continue; const k = Math.round((p.getY(i) - hy - PY0) / PST); if (k < 0 || k >= PB) continue; const z = p.getZ(i); b[k][0].push(Math.abs(p.getX(i))); b[k][z > 0 ? 1 : 2].push(Math.abs(z)); }
+  const pc = (a, q) => a.length > 5 ? a.sort((x, y) => x - y)[Math.floor((a.length - 1) * q)] : 0, R = b.map(q => [pc(q[0], .92), pc(q[1], .9), pc(q[2], .9)]);
+  for (let j = 0; j < 3; j++) { for (let i = 0; i < PB; i++) if (!R[i][j]) { let l = i, r = i; while (l >= 0 && !R[l][j]) l--; while (r < PB && !R[r][j]) r++; R[i][j] = l < 0 ? r < PB ? R[r][j] : .16 : r >= PB ? R[l][j] : lerp(R[l][j], R[r][j], (i - l) / (r - l)); } }
+  return hi.pf = R.map((q, i) => q.map((v, j) => clamp((R[Math.max(0, i - 1)][j] + v * 2 + R[Math.min(PB - 1, i + 1)][j]) / 4, .05, .4)));
+}
 class Rig {
   constructor(L, opt = {}) {
     const hi = this.hi = L.model ? [L.model, 'offC', 'offA', 'offB'].map(k => MD[k]).find(m => m && m.ok) || null : null; /* 아직 못 받았으면 이미 받은 일반 장수 몸을 잠깐 빌리고, 도착하면 갈아 끼운다 */ this.L = L; this.sty = L.style; this.fo = [new V3(), new V3()]; this.gs = [1, 1];
-    const b = new Builder(); if (hi) { b.chains = []; L.xc && L.xc(b.chains, hi.d); } else dress(b, L); this.d = hi ? hi.d : { ...DIM0, sx: SW }; this.w = WEAPONS[L.wp](b, BN.wpR, { trim: L.wtrim || L.armor.trim, pole: L.pole }); if (L.wp2) WEAPONS[L.wp2](b, BN.wpL, { trim: L.wtrim || L.armor.trim, pole: L.pole });
+    const b = new Builder(); if (hi) { b.chains = []; L.xc && L.xc(b.chains, hi.d); } else dress(b, L); this.d = hi ? hi.d : { ...DIM0, sx: SW }; this.pf = hi ? thick(hi) : null; { const Z = this.d; this.ka = clamp((Z.ua + Z.fa + Z.pm) / .63, .74, 1.05); this.kl = clamp((Z.th + Z.sh) / .845, .84, 1.04); this.rt = 0; } this.w = WEAPONS[L.wp](b, BN.wpR, { trim: L.wtrim || L.armor.trim, pole: L.pole }); if (L.wp2) WEAPONS[L.wp2](b, BN.wpL, { trim: L.wtrim || L.armor.trim, pole: L.pole });
     this.B = []; const inv = []; for (let i = 0; i < NB; i++) { this.B.push(new THREE.Bone()); inv.push(hi && i < hi.inv.length ? hi.inv[i] : new M4().makeTranslation((i >= 5 && i <= 10) || i === 17 || i === 18 ? -Math.sign(J[i][0]) * SW : -J[i][0], -J[i][1], -J[i][2])); }
     this.chains = b.chains.map(c => {
       const i0 = this.B.length, pts = c.pts.map(p => new V3(...p)), n = pts.length - 1; for (let i = 0; i < n; i++) { this.B.push(new THREE.Bone()); inv.push(new M4().makeTranslation(-pts[i].x, -pts[i].y, -pts[i].z)); }
@@ -73,18 +82,37 @@ class Rig {
   core(P, c, qc, g, d) {
     const ln = P[K.ln] * D2R, rl = P[K.rl] * D2R, tw = P[K.tw] * D2R; _q.setFromEuler(_e.set(ln * .4, 0, rl * .5)); const D_ = this.d; c.set(0, D_.sp, 0).applyQuaternion(_q); c.x += P[K.hx]; c.y += D_.hy + P[K.hy]; c.z += P[K.hz];
     _q.setFromEuler(_e.set(ln * .8, 0, rl * .8)); c.add(_x.set(0, D_.ch, 0).applyQuaternion(_q)); if (qc) { qc.setFromEuler(_e.set(ln, 0, rl)); qc.multiply(_q2.setFromAxisAngle(UP, tw)); }
-    g.set(P[K.gx], P[K.gy], P[K.gz]).add(c); const wy = P[K.wy] * D2R, wp = P[K.wp] * D2R; d.set(Math.sin(wy) * Math.cos(wp), Math.sin(wp), Math.cos(wy) * Math.cos(wp)); if (this.sty === 'pole') this.clear(P, c, g, d);
+    g.set(P[K.gx], P[K.gy], P[K.gz]).add(c); this.suit(g, c, P, -1); const wy = P[K.wy] * D2R, wp = P[K.wp] * D2R; d.set(Math.sin(wy) * Math.cos(wp), Math.sin(wp), Math.cos(wy) * Math.cos(wp)); this.fit(P, c, g, d);
   }
-  clear(P, c, g, d) {
-    const Z = this.d, h = hyp(d.x, d.z), y0 = Z.hy + P[K.hy] - .16, y1 = c.y + Z.sy + .02, bt = this.w.butt || -.85; if (h < .16) return; const ux = d.x / h, uz = d.z / h; let s = 0;
-    const cx = y => lerp(P[K.hx], c.x, clamp((y - y0) / (c.y - y0))), cz = y => lerp(P[K.hz], c.z, clamp((y - y0) / (c.y - y0)));
-    for (let i = 0; i < 2; i++) { const y = g.y + d.y * s; s = clamp(((cx(y) - g.x) * ux + (cz(y) - g.z) * uz) / h, bt, 1.6); }
-    const y = g.y + d.y * s, w = smooth(y0 - .14, y0 + .04, y) * smooth(y1 + .12, y1 - .06, y) * smooth(bt - .02, bt + .14, s); if (w <= 0) return;
-    let nx = -uz, nz = ux, o = (g.x - cx(y)) * nx + (g.z - cz(y)) * nz; const sg = Math.abs(o) > .06 ? Math.sign(o) : (nx * -.5 + nz * .87 >= 0 ? 1 : -1), R = hyp((Z.sx * .78 + .02) * nx, .185 * nz) + .035; o *= sg; if (o < R) { const q = (R - o) * w * sg; g.x += nx * q; g.z += nz * q; }
+  // 동작은 팔 길이 0.63인 몸에 맞춰 짰다. 어깨에서 손까지를 제 팔 길이만큼 줄이거나 늘려, 팔이 막대처럼 펴지지 않게 한다
+  suit(v, c, P, sd) { const k = this.rt; if (k < .01) return v; const Z = this.d, a = this.ka; _q.setFromEuler(_e.set(P[K.ln] * D2R, 0, P[K.rl] * D2R)).multiply(_q2.setFromAxisAngle(UP, P[K.tw] * D2R)); _x.set(.227 * sd, .18, -.05).applyQuaternion(_q); _y.set(Z.sx * sd, Z.sy, Z.sz).applyQuaternion(_q); _z.copy(v).sub(c).sub(_x).multiplyScalar(a).add(_y).add(c); return v.lerp(_z, k); }
+  left(P, c, g, d) { const y = P[K.ly] * D2R, p = P[K.lp] * D2R; d.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)); g.set(P[K.lx], P[K.lv], P[K.lz]).add(c); this.suit(g, c, P, 1); this.fit(P, c, g, d, 1); }
+  // 옆에서 본 몸통 반지름: 높이 hr(엉덩이 0), 방향 (nx, nz), 몸 비틀림 tw
+  girth(hr, nx, nz, tw) { const f = clamp((hr - PY0) / PST, 0, PB - 1.001), i = f | 0, k = f - i, a = this.pf[i], b = this.pf[i + 1], th = tw * clamp(.28 + hr * 1.7), cs = Math.cos(th), sn = Math.sin(th), x = nx * cs - nz * sn, z = nx * sn + nz * cs, j = z > 0 ? 1 : 2; return hyp(lerp(a[0], b[0], k) * x, lerp(a[j], b[j], k) * z); }
+  // 쥔 자리를 바로잡는다: 자루는 몸을 뚫지 않고, 날은 땅에 묻히지 않고, 손은 팔이 닿는 곳에만 있다
+  fit(P, c, g, d, sd = -1) {
+    const Z = this.d, w = this.w, tw = P[K.tw] * D2R, S = this._sr || (this._sr = new V3()), up = P[K.yy] / this.h;
+    if (!P[K.pit]) this.floor(g, d, up);
+    this.clear(P, c, g, d, tw);
+    S.set(Z.sx * sd, Z.sy, Z.sz).applyQuaternion(_q.setFromEuler(_e.set(P[K.ln] * D2R, 0, P[K.rl] * D2R)).multiply(_q2.setFromAxisAngle(UP, tw))).add(c); const L = Z.ua + Z.fa + Z.pm - .012; _x.subVectors(g, S); const l = _x.length(); if (l > L) g.copy(S).addScaledVector(_x, L / l);
+    if (!P[K.pit]) this.floor(g, d, up);
   }
+  floor(g, d, up) { const w = this.w, L = w.gl || w.tip * .97, y = (w.gf ?? -.07) - Math.max(0, up) - g.y; if (d.y * L >= y) return; const n = clamp(y / L, -.985, .6), h = hyp(d.x, d.z) || 1e-4, k = Math.sqrt(1 - n * n) / h; d.x *= k; d.z *= k; d.y = n; }
+  clear(P, c, g, d, tw) {
+    const Z = this.d, h = hyp(d.x, d.z), hx = P[K.hx], hz = P[K.hz], hy = Z.hy + P[K.hy], y0 = hy - .2, y1 = c.y + Z.sy + .02, bt = this.w.butt ?? -.16, H = c.y - hy || .3, HR = (Z.sp + Z.ch) / H;
+    const cx = y => lerp(hx, c.x, clamp((y - hy) / H, -.6, 1.4)), cz = y => lerp(hz, c.z, clamp((y - hy) / H, -.6, 1.4));
+    if (h > .16) {
+      const ux = d.x / h, uz = d.z / h; let s = 0; for (let i = 0; i < 2; i++) { const y = g.y + d.y * s; s = clamp(((cx(y) - g.x) * ux + (cz(y) - g.z) * uz) / h, bt, Math.min(1.6, this.w.tip)); }
+      const y = g.y + d.y * s, w = smooth(y0 - .14, y0 + .04, y) * smooth(y1 + .12, y1 - .06, y), e = s < 0 ? smooth(bt, bt + .12, s) : 1;
+      if (w > 0 && e > 0) { let nx = -uz, nz = ux, o = (g.x - cx(y)) * nx + (g.z - cz(y)) * nz; const sg = Math.abs(o) > .06 ? Math.sign(o) : (nx * -.5 + nz * .87 >= 0 ? 1 : -1), hr = (y - hy) * HR, R = (this.pf ? this.girth(hr, nx * sg, nz * sg, tw) : hyp((Z.sx * .78 + .02) * nx, .185 * nz)) + .04; o *= sg; if (o < R) { const q = (R - o) * w * e * sg; g.x += nx * q; g.z += nz * q; } }
+    }
+    if (this.pf && bt < -.2) { _y.copy(g).addScaledVector(d, bt); _x.copy(_y); this.shove(_y, c, hx, hz, hy, H, HR, tw, .03); g.x += _y.x - _x.x; g.z += _y.z - _x.z; } // 자루 끝도 몸 밖으로
+    if (this.pf) this.shove(g, c, hx, hz, hy, H, HR, tw, .055); // 쥔 손도 몸 밖으로
+  }
+  shove(v, c, hx, hz, hy, H, HR, tw, m) { const f = (v.y - hy) / H, hr = (v.y - hy) * HR, w = smooth(-.3, -.16, hr) * smooth(this.d.sp + this.d.ch + this.d.sy + .06, this.d.sp + this.d.ch + this.d.sy - .1, hr); if (w <= 0) return; const x0 = lerp(hx, c.x, clamp(f, -.6, 1.4)), z0 = lerp(hz, c.z, clamp(f, -.6, 1.4)); let dx = v.x - x0, dz = v.z - z0, r = hyp(dx, dz); if (r < .02) { dx = 0; dz = r = 1; } const nx = dx / r, nz = dz / r, th = tw * clamp(.28 + hr * 1.7), cs = Math.cos(th), sn = Math.sin(th), i = clamp((hr - PY0) / PST, 0, PB - 1) | 0, a = this.pf[i], lx = nx * cs - nz * sn, lz = nx * sn + nz * cs, R = 1 / hyp(lx / a[0], lz / a[lz > 0 ? 1 : 2]) + m; r = hyp(v.x - x0, v.z - z0); if (r < R) { const q = (R - r) * w; v.x += nx * q; v.z += nz * q; } }
   rootM(P, M, pos, yaw) { _q.setFromAxisAngle(UP, yaw + P[K.spin] * D2R); if (P[K.pit]) { _q2.setFromAxisAngle(_x.set(1, 0, 0), P[K.pit] * D2R); _q.multiply(_q2); _a.set(0, 1, 0).applyQuaternion(_q).multiplyScalar(-this.h); _b.set(pos.x + _a.x, pos.y + P[K.yy] * (P[K.yy] < 0 ? this.h / 1.07 : 1) + this.h + _a.y, pos.z + _a.z); } else _b.set(pos.x, pos.y + P[K.yy], pos.z); return M.compose(_b, _q, _c.set(this.h, this.h, this.h)); }
   solve(dt) {
-    const P = this.P, q = this.q, t = this.t, B = BN, ln = P[K.ln] * D2R, rl = P[K.rl] * D2R, tw = P[K.tw] * D2R, M = this.rootM(P, this.M, this.pos, this.yaw);
+    const P = this.P, bw = this.nk = this.L.wp2 === 'bow' && this.act > .5 && P[K.lp] > 45 && P[K.tw] < -20 ? 1 : 0, /* 시위를 당기는 동안 칼은 거둔다 */ q = this.q, t = this.t, B = BN, ln = P[K.ln] * D2R, rl = P[K.rl] * D2R, tw = P[K.tw] * D2R, M = this.rootM(P, this.M, this.pos, this.yaw);
     const eq = (Q, x, y, z, yw) => { Q.setFromEuler(_e.set(x, y, z)); if (yw) Q.multiply(_q2.setFromAxisAngle(UP, yw)); };
     const Z = this.d; t[0].set(P[K.hx], Z.hy + P[K.hy], P[K.hz]); eq(q[0], ln * .4, 0, rl * .5, tw * .28); t[1].set(0, Z.sp, 0).applyQuaternion(_q.setFromEuler(_e.set(ln * .4, 0, rl * .5))).add(t[0]); eq(q[1], ln * .8, 0, rl * .8, tw * .65);
     const G = this._g || (this._g = new V3()), D = this._d || (this._d = new V3()); this.core(P, t[2], q[2], G, D);
@@ -96,28 +124,29 @@ class Rig {
     // 팔
     const S = this._s || (this._s = new V3()), H = this._h || (this._h = new V3()), pole = this._p || (this._p = new V3());
     const arm = (s, T, u, f, h, pd, wd, wk) => {
-      S.set(Z.sx * s, Z.sy, Z.sz).applyQuaternion(q[2]).add(t[2]); const up = clamp((T.y - S.y) * 2.2, 0, 1), fo = this.fo[s > 0 ? 0 : 1]; pole.set(s * (.62 + up * .5), -.8 + up * .7, -.55 + up * .3).applyQuaternion(_q.setFromAxisAngle(UP, tw * .8)); H.copy(T).sub(fo); ik2(S, H, Z.ua, Z.fa + Z.pm, pole, -1, t[f], q[u], q[f], t[h]); t[u].copy(S); const ax = _y.set(0, -1, 0).applyQuaternion(q[f]); t[h].copy(t[f]).addScaledVector(ax, Z.fa); q[h].copy(q[f]);
+      S.set(Z.sx * s, Z.sy, Z.sz).applyQuaternion(q[2]).add(t[2]); const up = clamp((T.y - S.y) * 2.2, 0, 1), fo = this.fo[s > 0 ? 0 : 1]; const cr = smooth(-.04, .2, -s * ((T.x - t[2].x) * Math.cos(tw) - (T.z - t[2].z) * Math.sin(tw))); pole.set(s * lerp(.62 + up * .5, .85, cr), lerp(-.8 + up * .7, -.12 + up * .3, cr), lerp(-.55 + up * .3, .42, cr)).applyQuaternion(_q.setFromAxisAngle(UP, tw * .8)); H.copy(T).sub(fo); if (wd && wk > .5) { _g7.subVectors(H, S).normalize(); const r = smooth(.1, .8, -_g7.dot(wd)) * 1.3; if (r > .01) pole.addScaledVector(wd, -r); } /* 칼끝이 팔 쪽으로 눕는 자세에서는 팔꿈치를 반대로 빼 손목이 꺾이지 않게 */ ik2(S, H, Z.ua, Z.fa + Z.pm, pole, -1, t[f], q[u], q[f], t[h]); t[u].copy(S); const ax = _y.set(0, -1, 0).applyQuaternion(q[f]); t[h].copy(t[f]).addScaledVector(ax, Z.fa); q[h].copy(q[f]);
       if (this.hi) { // 주먹이 자루를 감싸 쥐도록 손목을 돌린다
         const zf = _g7.set(0, 0, 1).applyQuaternion(q[f]); if (wd && wk > .01) { let k = zf.dot(wd); const sg = this.gs[s > 0 ? 0 : 1]; let g = sg; if (k * sg < -.35) g = -sg; this.gs[s > 0 ? 0 : 1] = g; _g8.copy(wd).multiplyScalar(g).addScaledVector(ax, -wd.dot(ax) * g); const L = _g8.length(); if (L > .2) { _g8.multiplyScalar(1 / L); _g8.lerp(zf, 1 - wk * smooth(.2, .5, L)).normalize(); _g9.copy(ax).negate(); basisQ(q[h], _g9, _g8); zf.lerp(_g8, .5); basisQ(q[f], _g9, zf); } }
         _g8.set(Z.px * s - s * .03, -Z.pm, 0).applyQuaternion(q[h]); _g9.copy(ax).multiplyScalar(Z.pm); _g8.sub(_g9); fo.lerp(_g8, .5);
       }
       t[pd].copy(S); q[pd].copy(q[2]).slerp(q[u], .38);
     };
-    const D2 = this._d2 || (this._d2 = new V3()), T2 = this._t2 || (this._t2 = new V3()), lm = P[K.lm];
+    const D2 = this._d2 || (this._d2 = new V3()), T2 = this._t2 || (this._t2 = new V3()), lm = P[K.lm]; let lk = 1;
     arm(-1, _d.copy(G), B.uaR, B.faR, B.haR, B.pdR, D, 1);
-    T2.set(P[K.lx], P[K.lv], P[K.lz]).add(t[2]);
-    if (this.L.wp2) { const ly = P[K.ly] * D2R, lp = P[K.lp] * D2R; D2.set(Math.sin(ly) * Math.cos(lp), Math.sin(lp), Math.cos(ly) * Math.cos(lp)); eg(D2, this.lastDL, this.edgeL, 1); wq(q[20], D2, this.edgeL); t[20].copy(T2); }
+    T2.set(P[K.lx], P[K.lv], P[K.lz]).add(t[2]); this.suit(T2, t[2], P, 1); const ka = lerp(1, this.ka, this.rt);
+    if (this.L.wp2) { this.left(P, t[2], T2, D2); eg(D2, this.lastDL, this.edgeL, 1); if (bw) { _g7.subVectors(T2, G); _g7.addScaledVector(D2, -_g7.dot(D2)).normalize(); this.edgeL.lerp(_g7, 1 - Math.exp(-dt * 40)).addScaledVector(D2, -this.edgeL.dot(D2)).normalize(); } /* 활등은 적 쪽, 시위는 몸 쪽 */ wq(q[20], D2, this.edgeL); t[20].copy(T2); }
     else if (lm > .01) { // 왼손은 자루 위에서 닿는 자리를 찾아 미끄러진다
-      _a.set(Z.sx, Z.sy, Z.sz).applyQuaternion(q[2]).add(t[2]); let best = 9, bs = .45; for (let i = 0; i < 15; i++) { const s = -.62 + i * .1; if (Math.abs(s) < .19) continue; const e = hyp(G.x + D.x * s - _a.x, G.y + D.y * s - _a.y, G.z + D.z * s - _a.z), c = Math.max(0, e - .5) * 6 + Math.abs(e - .4) + Math.abs(s - this.slide) * .55 + (s < 0 ? .1 : 0); if (c < best) { best = c; bs = s; } }
-      if (Math.abs(P[K.sl]) > .2) bs = P[K.sl]; this.slide = damp(this.slide, bs, 24, dt); T2.lerp(_b.copy(G).addScaledVector(D, this.slide), clamp(lm));
+      _a.set(Z.sx, Z.sy, Z.sz).applyQuaternion(q[2]).add(t[2]); let best = 9, bs = .45; for (let i = 0; i < 15; i++) { const s = (-.62 + i * .1) * ka; if (Math.abs(s) < .17) continue; const e = hyp(G.x + D.x * s - _a.x, G.y + D.y * s - _a.y, G.z + D.z * s - _a.z), c = Math.max(0, e - .5) * 6 + Math.abs(e - .4) + Math.abs(s - this.slide) * .55 + (s < 0 ? .1 : 0); if (c < best) { best = c; bs = s; } }
+      const RL = Z.ua + Z.fa + Z.pm - .02, far = s => hyp(G.x + D.x * s - _a.x, G.y + D.y * s - _a.y, G.z + D.z * s - _a.z); if (Math.abs(P[K.sl]) > .2) { const w0 = P[K.sl] * ka, m = Math.sign(w0) * .16; let w = w0; for (let i = 1; i < 7 && far(w) >= RL; i++) w = lerp(w0, m, i / 6); if (far(w) < RL || far(bs) >= RL) bs = w; } if (this.sty !== 'pole') bs = this.w.l2 ?? -.1; /* 칼은 두 손을 붙여 쥔다 */ this.slide = damp(this.slide, bs, 24, dt); lk = damp(this._lk ?? 1, smooth(RL + .09, RL + .005, far(this.slide)), 26, dt); this._lk = lk; T2.lerp(_b.copy(G).addScaledVector(D, this.slide), clamp(lm) * lk);
     }
-    arm(1, T2, B.uaL, B.faL, B.haL, B.pdL, this.L.wp2 ? D2 : D, this.L.wp2 ? 1 : clamp(lm));
+    if (this.pf && !this.L.wp2) this.shove(T2, t[2], P[K.hx], P[K.hz], t[0].y, t[2].y - t[0].y || .3, (Z.sp + Z.ch) / (t[2].y - t[0].y || .3), tw, .05);
+    arm(1, T2, B.uaL, B.faL, B.haL, B.pdL, this.L.wp2 ? D2 : D, this.L.wp2 ? 1 : clamp(lm) * lk);
     if (this.hi && Z.sl) { if (Z.sl & 1) this.sleeve(1, B.faL, B.haL, B.pdL, M, dt); if (Z.sl & 2) this.sleeve(-1, B.faR, B.haR, B.pdR, M, dt); }
     // 다리
-    this.plant(P, M, dt); const FT = this.ft;
+    this.rt = damp(this.rt, this.act ?? 0, 16, dt); this.plant(P, M, dt); const FT = this.ft;
     const leg = (s, x, y, z, p, u, l, f) => { const q0_ = FT[s > 0 ? 0 : 1]; x += q0_.x; y += q0_.y; z += q0_.z; S.set(Z.lx * s, Z.ly, 0).applyQuaternion(q[0]).add(t[0]); H.set(x, y + Z.an, z); pole.set(s * .22, .05, 1).applyQuaternion(_q.setFromAxisAngle(UP, tw * .2)); ik2(S, H, Z.th, Z.sh, pole, 1, t[l], q[u], q[l], t[f]); t[u].copy(S); q[f].setFromEuler(_e.set(p * D2R, s * .2 + tw * .15, 0, 'YXZ')); _e.order = 'XYZ'; };
     leg(1, P[K.flx], P[K.fly], P[K.flz], P[K.flp], B.thL, B.shL, B.ftL); leg(-1, P[K.frx], P[K.fry], P[K.frz], P[K.frp], B.thR, B.shR, B.ftR);
-    for (let i = 0; i < NB; i++)this.B[i].matrixWorld.compose(t[i], q[i], this.hideW > 0 && i >= 19 ? _z0 : _one).premultiply(M);
+    for (let i = 0; i < NB; i++)this.B[i].matrixWorld.compose(t[i], q[i], this.hideW > 0 && i >= 19 || bw && i === 19 ? _z0 : _one).premultiply(M);
     const w = this.w; this.tip.copy(G).addScaledVector(D, w.tip).applyMatrix4(M); this.mid.copy(G).addScaledVector(D, w.mid).applyMatrix4(M); if (this.L.wp2) { this.tipL.copy(T2).addScaledVector(D2, w.tip).applyMatrix4(M); this.midL.copy(T2).addScaledVector(D2, w.mid).applyMatrix4(M); }
     this.sim(Math.min(dt, .033)); this.cape && this.cape.step(Math.min(dt, .033));
   }

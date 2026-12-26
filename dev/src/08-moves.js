@@ -3,8 +3,8 @@
 const EASE = { s: t => t * t * (3 - 2 * t), l: t => t, o: t => 1 - (1 - t) ** 3, i: t => t * t * t, x: t => 1 - (1 - t) ** 5 };
 function compile(m, sty) {
   const S = STY[sty]; let prev = S.P.slice(); m.K = (m.k || []).map(([t, o, e]) => {
-    o = { ...o }; const wy = o.wy ?? prev[K.wy], wp = o.wp ?? prev[K.wp]; if ((o.wy !== undefined || o.wp !== undefined) && o.gx === undefined) { const g = S.auto(clamp(wy, -150, 150) * D2R, clamp(wp, -90, 130) * D2R); o.gx = g[0]; o.gy = o.gy ?? g[1]; o.gz = o.gz ?? g[2]; }
-    if (sty === 'dual' && (o.ly !== undefined || o.lp !== undefined) && o.lx === undefined) { const g = S.auto(-clamp(o.ly ?? prev[K.ly], -150, 150) * D2R, clamp(o.lp ?? prev[K.lp], -90, 130) * D2R); o.lx = -g[0]; o.lv = o.lv ?? g[1]; o.lz = o.lz ?? g[2]; }
+    o = { ...o }; const wy = o.wy ?? prev[K.wy], wp = o.wp ?? prev[K.wp]; if (!m.sp && (o.wy !== undefined || o.wp !== undefined) && o.gx === undefined) { const g = S.auto(clamp(wy, -150, 150) * D2R, clamp(wp, -90, 130) * D2R); o.gx = g[0]; o.gy = o.gy ?? g[1]; o.gz = o.gz ?? g[2]; }
+    if (!m.sp && sty === 'dual' && (o.ly !== undefined || o.lp !== undefined) && o.lx === undefined) { const g = S.auto(-clamp(o.ly ?? prev[K.ly], -150, 150) * D2R, clamp(o.lp ?? prev[K.lp], -90, 130) * D2R); o.lx = -g[0]; o.lv = o.lv ?? g[1]; o.lz = o.lz ?? g[2]; }
     if (!m.sp && o.tw === undefined && o.wy !== undefined) o.tw = clamp(o.wy * .4, -56, 56); const P = mkPose(o, prev); prev = P; return { t, P, e: EASE[e || 's'] };
   }); if (m.sp) for (const q of m.K) q.e = null; m.sty = sty; m.c = m.c ?? m.d * .66; m.h = m.h || []; m.f = m.f || []; m.m = m.m || []; return m;
 }
@@ -20,55 +20,147 @@ function sampleMove(m, t, from, out) {
 }
 const ST = { fl: { flx: .17, flz: .5, frx: -.19, frz: -.44, frp: 26 }, fr: { flx: .19, flz: -.42, flp: 26, frx: -.17, frz: .48 } };
 const Y = (A, k = 1.12) => A.pos.y + k * A.rig.h;
+// ── 칼 한 자루와 쌍검의 열쇠 자세(t 0~1): 뒷발에서 허리, 어깨, 손끝 순서로 힘이 나가고, 빈손은 반대로 움직여 균형을 잡는다 ──
+const PZ = { fly: 0, fry: 0, flp: 0, frp: 0, yy: 0, hp: 0, hw: 0 };
+const span = (L, d, t0 = 0) => L.map(([t, o]) => [t0 + t * d, o]);
+const cutK = (R, a, b, p, q) => { const mp = (p + q) / 2; return R ? [
+  [.14, { ...PZ, wy: -98, wp: p + 30, gx: -.36, gy: .1, gz: .04, lm: 0, lx: .2, lv: -.04, lz: .34, tw: -38, ln: -3, rl: 3, hx: -.05, hz: -.09, hy: -.1, flx: .15, fly: .1, flz: .14, flp: -14, frx: -.18, frz: -.27, spin: 0, hw: 6 }],
+  [.28, { wy: -a, wp: p + 8, gx: -.42, gy: .02, gz: -.12, lx: .12, lv: -.02, lz: .4, tw: -62, ln: 1, hx: -.02, hz: 0, hy: -.18, fly: 0, flp: 0, flz: .46, frz: -.36, frp: 8, hw: 14 }],
+  [.36, { wy: -a * .52, wp: lerp(p, q, .3), gx: -.42, gy: -.08, gz: .16, lx: .26, lv: -.1, lz: .2, tw: -14, ln: 13, rl: -3, hx: .03, hz: .1, hy: -.25, frp: 22, hw: 4 }],
+  [.43, { wy: 4, wp: mp, gx: -.1, gy: -.1, gz: .5, lx: .36, lv: -.14, lz: -.04, tw: 26, ln: 18, hz: .17, hy: -.28, frp: 32, hw: -6 }],
+  [.52, { wy: b * .78, wp: lerp(p, q, .8), gx: .17, gy: -.08, gz: .38, lx: .4, lv: -.12, lz: -.18, tw: 48, ln: 16, hw: -12 }],
+  [.68, { wy: b * 1.14, wp: q, gx: .22, gy: -.03, gz: .2, lx: .42, lv: -.06, lz: -.2, tw: 60, ln: 9, rl: -6, hz: .14, hy: -.22, frp: 38, hw: -18 }],
+  [1, { wy: b, wp: q + 7, gx: .13, gy: -.08, gz: .25, lx: .36, lv: -.18, lz: -.03, tw: 38, ln: 6, rl: -1, hx: 0, hz: .05, hy: -.14, frp: 16, hw: -8 }]
+] : [
+  [.14, { ...PZ, wy: 104, wp: p + 26, gx: .12, gy: .1, gz: .26, lm: 0, lx: .34, lv: 0, lz: .1, tw: 42, ln: -2, rl: -4, hx: .05, hz: -.08, hy: -.1, frx: -.16, fry: .1, frz: .12, frp: -14, flx: .19, flz: -.27, spin: 0, hw: -6 }],
+  [.28, { wy: a, wp: p + 8, gx: .16, gy: .05, gz: .2, lx: .4, lv: .02, lz: -.06, tw: 64, ln: 2, rl: -3, hx: .02, hz: 0, hy: -.18, fry: 0, frp: 0, frz: .46, flz: -.36, flp: 8, hw: -14 }],
+  [.36, { wy: a * .5, wp: lerp(p, q, .3), gx: .06, gy: -.07, gz: .42, lx: .36, lv: -.08, lz: .06, tw: 16, ln: 13, rl: 3, hx: -.03, hz: .1, hy: -.25, flp: 22, hw: -5 }],
+  [.43, { wy: -6, wp: mp, gx: -.14, gy: -.1, gz: .52, lx: .28, lv: -.12, lz: .2, tw: -20, ln: 17, hz: .16, hy: -.28, flp: 32, hw: 4 }],
+  [.52, { wy: -b * .78, wp: lerp(p, q, .8), gx: -.46, gy: -.02, gz: .34, lx: .2, lv: -.1, lz: .32, tw: -46, ln: 14, hw: 12 }],
+  [.68, { wy: -b * 1.16, wp: q, gx: -.56, gy: .04, gz: 0, lx: .16, lv: -.06, lz: .38, tw: -60, ln: 7, rl: 6, hz: .12, hy: -.21, flp: 36, hw: 20 }],
+  [1, { wy: -b, wp: q + 7, gx: -.44, gy: -.06, gz: .06, lx: .24, lv: -.16, lz: .3, tw: -40, ln: 6, rl: 1, hx: 0, hz: .05, hy: -.14, flp: 16, hw: 10 }]
+]; };
+// 좌우를 뒤집는다(왼손 칼이 주인공이 된다)
+const flipK = L => L.map(([t, o]) => { const r = {}, M = { wy: ['ly', -1], ly: ['wy', -1], wp: ['lp', 1], lp: ['wp', 1], gx: ['lx', -1], lx: ['gx', -1], gy: ['lv', 1], lv: ['gy', 1], gz: ['lz', 1], lz: ['gz', 1], flx: ['frx', -1], frx: ['flx', -1], fly: ['fry', 1], fry: ['fly', 1], flz: ['frz', 1], frz: ['flz', 1], flp: ['frp', 1], frp: ['flp', 1], tw: ['tw', -1], rl: ['rl', -1], hx: ['hx', -1], hw: ['hw', -1], spin: ['spin', -1] }; for (const k in o) { const q = M[k]; if (q) r[q[0]] = o[k] * q[1]; else r[k] = o[k]; } return [t, r]; });
+// 내려치기: 칼을 등 뒤로 넘기며 가슴을 펴고, 떨어지며 온몸을 접는다
+const chopK = (j, lm) => { const B = j ? 1 : 0, F = (a, b, c) => lm ? {} : { lx: a, lv: b, lz: c }; return [
+  [.15, { ...PZ, wy: -58, wp: 64, gx: -.3, gy: .06, gz: .14, lm, sl: -.46, ...F(.26, 0, .32), tw: -30, ln: 7, rl: 2, hx: 0, hz: -.05, hy: -.18 - .08 * B, flx: .15, flz: .18, frx: -.18, frz: -.28, frp: 8, spin: 0, hw: 8 }],
+  [.31, { wy: -10, wp: 142, gx: -.12, gy: .42, gz: .02, ...F(.34, .12, .24), tw: -16, ln: -17, rl: 0, hy: .01, hz: -.03, hp: -12, yy: j * .85, fly: .24 + .06 * B, flz: .26, flp: B ? 16 : -10, fry: B * .28, frz: -.2, frp: 26 + 14 * B, hw: 4 }],
+  [.39, { wy: -2, wp: 122, gx: -.08, gy: .46, gz: .14, ln: -8, tw: -8, yy: j, hz: .04 }],
+  [.46, { wy: 0, wp: 54, gx: -.04, gy: .26, gz: .46, ...F(.35, -.06, .02), tw: 8, ln: 17, hy: -.13, hp: 0, yy: j * .32, fly: .06, flz: .56, flp: 0, fry: .06 * B, frp: 24 }],
+  [.52, { wp: -20, gx: -.02, gy: -.2, gz: .5, ...F(.38, -.1, -.24), tw: 16, ln: 37, hy: -.37, hz: .15, hp: 9, yy: 0, fly: 0, flz: .62, fry: 0, frz: -.46, frp: 38 }],
+  [.67, { wp: -25, gy: -.23, gz: .47, ln: 41, hy: -.41, hp: 11 }],
+  [.83, { wp: -18, gy: -.21, gz: .42, ln: 31, hy: -.32, hp: 4 }],
+  [1, { wy: -20, wp: 8, gx: -.17, gy: -.16, gz: .24, ...F(.28, -.2, .12), ln: 13, hy: -.15, hz: .05, hp: 0, tw: -10, frp: 12, flz: .42, frz: -.34, hw: 4 }]]; };
+const riseK = lm => { const F = (a, b, c) => lm ? {} : { lx: a, lv: b, lz: c }; return [
+  [.15, { ...PZ, wy: -92, wp: 2, gx: -.4, gy: -.1, gz: -.02, lm, sl: -.46, ...F(.2, -.02, .36), tw: -38, ln: 10, rl: 4, hx: -.04, hz: -.06, hy: -.2, flx: .16, fly: .07, flz: .18, frx: -.19, frz: -.28, spin: 0, hw: 6 }],
+  [.28, { wy: -66, wp: -50, gx: -.38, gy: -.33, gz: .02, ...F(.12, 0, .4), tw: -55, ln: 23, rl: 6, hz: 0, hy: -.37, fly: 0, flz: .42, frz: -.36, frp: 10, hw: 12, hp: -6 }],
+  [.37, { wy: -24, wp: -10, gx: -.22, gy: -.16, gz: .38, ...F(.24, -.08, .22), tw: -12, ln: 12, rl: 0, hx: 0, hz: .09, hy: -.22, hw: 0 }],
+  [.43, { wy: 4, wp: 48, gx: -.06, gy: .16, gz: .46, ...F(.34, -.12, 0), tw: 20, ln: -1, hz: .13, hy: -.07, frp: 30, hp: -10 }],
+  [.51, { wy: 24, wp: 104, gx: .02, gy: .47, gz: .22, ...F(.42, -.06, -.16), tw: 36, ln: -14, hy: .03, hp: -18, frp: 46, flz: .32 }],
+  [.72, { wy: 34, wp: 126, gx: 0, gy: .5, gz: .1, ...F(.44, -.02, -.18), tw: 40, ln: -17, hy: .04 }],
+  [1, { wy: -16, wp: 54, gx: -.2, gy: .02, gz: .24, ...F(.3, -.18, .12), tw: -10, ln: 0, hz: .02, hy: -.1, hp: 0, frp: 4, flz: .28, frz: -.26 }]]; };
+const stabK = p => [
+  [.15, { ...PZ, wy: -10, wp: p + 8, gx: -.36, gy: 0, gz: -.1, lm: 0, lx: .16, lv: .02, lz: .4, tw: -44, ln: -1, rl: 3, hx: -.02, hz: -.1, hy: -.13, flx: .13, fly: .1, flz: .16, flp: -12, frx: -.18, frz: -.3, spin: 0, hw: 18 }],
+  [.27, { wy: -4, wp: p + 4, gx: -.36, gy: -.02, gz: -.22, lx: .1, lz: .44, tw: -62, ln: 3, hz: -.06, hy: -.21, fly: 0, flp: 0, flz: .48, hw: 24 }],
+  [.35, { wy: -1, wp: p + 1, gx: -.2, gy: -.04, gz: .22, lx: .28, lv: -.06, lz: .12, tw: 0, ln: 16, rl: 0, hz: .1, hy: -.28, flz: .58, frp: 20, hw: 0 }],
+  [.41, { wy: 0, wp: p, gx: -.02, gy: .0, gz: .58, lx: .38, lv: -.04, lz: -.24, tw: 48, ln: 25, hz: .2, hy: -.32, flz: .66, frz: -.5, frp: 38, hw: -16 }],
+  [.58, { gz: .57, tw: 49, ln: 25, hz: .21 }],
+  [.8, { wy: -4, wp: p + 8, gx: -.22, gy: -.12, gz: .24, lx: .34, lv: -.14, lz: -.02, tw: -8, ln: 11, hz: .05, hy: -.18, flz: .42, frz: -.32, frp: 12, hw: 4 }],
+  [1, { wy: -8, wp: p + 20, gx: -.24, gy: -.16, gz: .22, lx: .28, lv: -.16, lz: .18, tw: -22, ln: 8, hz: 0, hy: -.13, hw: 8 }]];
+const spinK = (n, lm) => { const T = 360 * n; return [
+  [.1, { ...PZ, wy: -100, wp: 26, gx: -.36, gy: .08, gz: .02, lm, sl: -.46, lx: .14, lv: -.02, lz: .38, tw: -40, ln: 0, rl: 3, hx: -.03, hz: -.03, hy: -.14, flx: .17, flz: .18, frx: -.2, frz: -.24, spin: 0, hw: 8 }],
+  [.2, { wy: -126, wp: 4, gx: -.42, gy: -.02, gz: -.1, lx: .08, lz: .4, tw: -60, ln: 7, hy: -.25, spin: -13 }],
+  [.3, { wy: -100, wp: 0, gx: -.5, gy: 0, gz: .08, lm: 0, lx: .46, lv: .02, lz: -.1, tw: -22, ln: 12, rl: -5, hx: 0, hy: -.22, spin: 52, fry: .14, frx: -.3, frz: -.14, frp: 30, hw: 0 }],
+  [.66, { wy: -82, wp: -3, gx: -.53, gy: .02, lx: .5, lv: .06, tw: -6, ln: 12, hy: -.2, spin: T - 44, fry: .1 }],
+  [.78, { wy: -32, wp: -8, gx: -.3, gy: -.1, gz: .42, lx: .4, lv: -.1, lz: -.12, tw: 24, ln: 17, rl: 0, hz: .06, hy: -.33, spin: T + 10, fry: 0, frx: -.22, frz: -.42, frp: 28, flx: .2, flz: .42 }],
+  [1, { wy: -24, wp: 14, gx: -.28, gy: -.14, gz: .26, lx: .3, lv: -.18, lz: .12, tw: -8, ln: 8, hz: .02, hy: -.14, spin: T, frp: 10 }]]; };
+const crossK = s => [ // 쌍검 교차 베기: 활짝 벌렸다가 가슴 앞에서 엇갈린다. s가 음수면 아래에서 위로
+  [.14, { ...PZ, lm: 2, wy: -82, wp: 26 * s + 14, gx: -.38, gy: .08 * s + .02, gz: .06, ly: 82, lp: 26 * s + 14, lx: .38, lv: .08 * s + .02, lz: .06, tw: 0, ln: s < 0 ? 10 : -5, hy: -.08 - (s < 0 ? .1 : 0), hx: 0, hz: -.08, flx: .15, fly: .12, flz: .16, flp: -14, frx: -.17, frz: -.26, spin: 0 }],
+  [.28, { wy: -124, wp: 36 * s, gx: -.47, gy: .16 * s, gz: -.14, ly: 124, lp: 36 * s, lx: .47, lv: .16 * s, lz: -.14, ln: s < 0 ? 16 : -12, hy: s < 0 ? -.3 : -.14, hz: -.02, fly: 0, flz: .46, flp: 0, frz: -.34, hp: s < 0 ? 0 : -8 }],
+  [.36, { wy: -60, wp: 15 * s, gx: -.36, gy: .02 * s - .04, gz: .24, ly: 60, lp: 15 * s, lx: .36, lv: .02 * s, lz: .24, ln: 11, hz: .1, hy: -.25, frp: 24, hp: 0 }],
+  [.43, { wy: 8, wp: -4 * s, gx: -.08, gy: -.1, gz: .5, ly: -8, lp: -4 * s, lx: .08, lv: 0, lz: .46, tw: 8, ln: 21, hz: .17, hy: -.29, frp: 32 }],
+  [.54, { wy: 82, wp: -20 * s, gx: .13, gy: -.1 - .06 * s, gz: .43, ly: -82, lp: -20 * s, lx: -.13, lv: -.02 - .06 * s, lz: .37, tw: 14, ln: s < 0 ? 8 : 25, hy: s < 0 ? -.18 : -.31 }],
+  [.7, { wy: 98, wp: -25 * s, gx: .15, gz: .36, ly: -98, lp: -25 * s, lx: -.15, lz: .31, ln: s < 0 ? 0 : 23, hy: s < 0 ? -.12 : -.29, frp: 36 }],
+  [1, { wy: -6, wp: 18, gx: -.22, gy: -.16, gz: .3, ly: 20, lp: 10, lx: .24, lv: -.16, lz: .3, tw: -4, ln: 9, hz: .05, hy: -.13, frp: 14 }]];
+const twinK = L => L.map(([t, o], i) => [t, { ...o, lm: 2, ...[{ ly: 30, lp: 34, lx: .2, lv: .02, lz: .34 }, { ly: 10, lp: 22, lx: .14, lv: .04, lz: .42 }, { ly: 62, lp: 10, lx: .3, lv: -.04, lz: .22 }, { ly: 112, lp: 0, lx: .42, lv: -.06, lz: .02 }, { ly: 140, lp: -8, lx: .46, lv: -.04, lz: -.16 }, { ly: 152, lp: -12, lx: .46, lv: -.04, lz: -.2 }, { ly: 116, lp: 6, lx: .4, lv: -.12, lz: 0 }][i] }]);
+const twirlK = n => { const T = 360 * n; return [ // 두 칼을 높낮이가 다르게 펼치고 몸을 기울여 돈다
+  [.1, { ...PZ, lm: 2, wy: -100, wp: 20, gx: -.36, gy: .06, gz: 0, ly: -10, lp: 24, lx: .04, lv: .04, lz: .42, tw: -40, ln: 2, rl: 3, hx: -.03, hz: -.02, hy: -.16, flx: .17, flz: .18, frx: -.2, frz: -.24, spin: 0, hw: 8 }],
+  [.2, { wy: -128, wp: 2, gx: -.42, gy: -.02, gz: -.12, ly: -60, lp: 10, lx: -.08, lv: .05, lz: .4, tw: -62, ln: 8, hy: -.27, spin: -14 }],
+  [.3, { wy: -100, wp: -7, gx: -.51, gy: -.04, gz: .02, ly: 66, lp: 13, lx: .43, lv: .1, lz: .2, tw: -14, ln: 14, rl: -7, hx: 0, hy: -.24, spin: 52, fry: .14, frx: -.3, frz: -.14, frp: 30, hw: 0 }],
+  [.66, { wy: -90, wp: -9, gx: -.54, gz: .04, ly: 100, lp: 17, lx: .52, lv: .14, lz: -.02, tw: 0, ln: 13, rl: -8, hy: -.22, spin: T - 44, fry: .1 }],
+  [.78, { wy: -18, wp: -14, gx: -.25, gy: -.12, gz: .45, ly: 130, lp: 8, lx: .45, lv: .04, lz: -.14, tw: 28, ln: 18, rl: 0, hz: .07, hy: -.34, spin: T + 10, fry: 0, frx: -.22, frz: -.42, frp: 28, flx: .2, flz: .42 }],
+  [1, { wy: -14, wp: 20, gx: -.26, gy: -.14, gz: .28, ly: 46, lp: 14, lx: .32, lv: -.12, lz: .18, tw: 0, ln: 8, hz: .02, hy: -.14, spin: T, frp: 10 }]]; };
+const gustK = R => R ? [
+  [.15, { ...PZ, wy: -70, wp: 62, gx: -.32, gy: .14, gz: .1, lm: 0, lx: .2, lv: -.1, lz: .3, tw: -28, ln: -3, rl: 2, hx: -.03, hz: -.05, hy: -.06, flx: .13, fly: .07, flz: .14, flp: -10, frx: -.15, frz: -.2, spin: 0 }],
+  [.28, { wy: -118, wp: 46, gx: -.42, gy: .17, gz: -.05, lx: .15, lv: -.06, lz: .38, tw: -50, ln: -5, rl: 3, hx: -.02, hy: -.1, fly: 0, flp: 0, flz: .34, frz: -.26, hw: 12 }],
+  [.38, { wy: -20, wp: 20, gx: -.24, gy: .04, gz: .42, lx: .3, lv: -.12, lz: .1, tw: 6, ln: 9, rl: -1, hx: .02, hz: .08, hy: -.16, frp: 18, hw: 0 }],
+  [.46, { wy: 46, wp: 4, gx: .02, gy: -.02, gz: .46, lx: .37, lv: -.1, lz: -.08, tw: 32, ln: 13, hz: .12, hy: -.18, frp: 28, hw: -6 }],
+  [.63, { wy: 104, wp: -6, gx: .18, gy: .01, gz: .28, lx: .4, lv: -.04, lz: -.18, tw: 48, ln: 8, rl: -4, hy: -.14, hw: -14 }],
+  [1, { wy: 26, wp: 46, gx: -.09, gy: -.06, gz: .28, lx: .25, lv: -.26, lz: .04, tw: 6, ln: 1, rl: 0, hx: 0, hz: .02, hy: -.05, frp: 4, hw: 0 }]
+] : [
+  [.15, { ...PZ, wy: 70, wp: 56, gx: .03, gy: .13, gz: .32, lm: 0, lx: .32, lv: -.12, lz: .04, tw: 32, ln: -3, rl: -2, hx: .03, hz: -.05, hy: -.06, frx: -.14, fry: .07, frz: .14, frp: -10, flx: .15, flz: -.2, spin: 0 }],
+  [.28, { wy: 112, wp: 42, gx: .15, gy: .15, gz: .22, lx: .37, lv: -.06, lz: -.08, tw: 52, ln: -4, rl: -3, hx: .02, hy: -.1, fry: 0, frp: 0, frz: .34, flz: -.26, hw: -12 }],
+  [.38, { wy: 16, wp: 20, gx: -.03, gy: .04, gz: .47, lx: .32, lv: -.12, lz: .1, tw: 0, ln: 9, rl: 1, hx: -.02, hz: .08, hy: -.16, flp: 18, hw: 0 }],
+  [.46, { wy: -50, wp: 4, gx: -.28, gy: 0, gz: .43, lx: .22, lv: -.1, lz: .26, tw: -28, ln: 12, hz: .12, hy: -.18, flp: 28, hw: 6 }],
+  [.63, { wy: -108, wp: -4, gx: -.52, gy: .05, gz: .1, lx: .15, lv: -.06, lz: .37, tw: -48, ln: 7, rl: 4, hy: -.14, hw: 14 }],
+  [1, { wy: -10, wp: 50, gx: -.2, gy: -.05, gz: .27, lx: .23, lv: -.26, lz: .12, tw: -8, ln: 1, rl: 0, hx: 0, hz: .02, hy: -.05, flp: 4, hw: 0 }]];
+// 술법: 두 손을 모아 기운을 끌어 올렸다가 하늘로 터뜨리고, 적을 가리키며 거둔다
+const castK = [
+  [.13, { ...PZ, wy: 24, wp: 34, gx: -.08, gy: -.14, gz: .32, lm: 0, lx: .09, lv: -.14, lz: .35, tw: -12, ln: 13, rl: 0, hx: 0, hz: -.02, hy: -.15, hp: 8, flx: .15, flz: .17, frx: -.18, frz: -.17, spin: 0 }],
+  [.27, { wy: -34, wp: 2, gx: -.27, gy: -.27, gz: .13, lx: .24, lv: -.25, lz: .17, tw: -30, ln: 21, hz: -.04, hy: -.24, hp: 13 }],
+  [.41, { wy: 0, wp: 92, gx: -.14, gy: .5, gz: .12, lx: .44, lv: .17, lz: .16, tw: 10, ln: -13, hz: .05, hy: .02, hp: -16, frp: 18 }],
+  [.6, { wy: 4, wp: 99, gx: -.13, gy: .54, gz: .08, lx: .49, lv: .22, lz: .09, tw: 14, ln: -16, hy: .03, hp: -19, frp: 24 }],
+  [.8, { wy: 18, wp: 34, gx: -.05, gy: .17, gz: .46, lx: .42, lv: .02, lz: -.02, tw: 26, ln: 5, hz: .07, hy: -.09, hp: -3, frp: 18, hw: -6 }],
+  [1, { wy: 14, wp: 58, gx: -.13, gy: -.08, gz: .27, lx: .23, lv: -.3, lz: -.02, tw: -6, ln: 0, hz: 0, hy: -.04, hp: 0, frp: 0, hw: 0 }]];
 // 옆으로 크게 베기
 function sweep(o) {
-  const d = o.d || .46, a = o.a ?? -128, b = o.b ?? 118, p = o.p ?? 8, q = o.q ?? -4, r = o.r || 3.1, R = a < 0, f1 = R ? ST.fl : ST.fr, t = x => x * d; const lm = o.lm;
+  const d = o.d || .46, a = o.a ?? -128, b = o.b ?? 118, p = o.p ?? 8, q = o.q ?? -4, r = o.r || 3.1, R = a < 0, t = x => x * d;
   return {
-    d, k: [[t(.24), { wy: a, wp: p, ln: 5, hy: -.16, hw: -a * .12, frp: 0, flp: 0, yy: 0, ...(lm != null ? { lm } : {}), ...(R ? { flz: .08, frz: -.4, flx: .18, frx: -.2 } : { flz: -.4, frz: .08, flx: .2, frx: -.18 }) }, 'o'], [t(.4), { wy: (a + b) / 2, wp: (p + q) / 2, tw: 0, ln: 21, hy: -.25, hw: 0, ...f1 }, 'i'], [t(.52), { wy: b, wp: q, ln: 18, hy: -.24 }, 'l'], [t(.7), { wy: b * 1.1, wp: q - 5, ln: 13, hy: -.2 }, 'o'], [d, { wy: b * 1.02, wp: q, ln: 6 }]],
+    d, sp: 1, k: span(cutK(R, Math.abs(a), Math.abs(b), p, q), d),
     h: [{ t: t(.42), s: 'arc', r, a: o.arc || 95, d: o.dmg || 11, k: o.kb || 4.5, u: o.up || 0, h: o.hs ?? .035, q: o.sh ?? .12 }], m: [[t(.2), t(.52), o.step ?? .9]], tr: [t(.3), t(.64)], c: t(o.can || .56),
     f: [[t(.36), A => { FX.swoosh(A.pos.x, Y(A), A.pos.z, A.yaw, { a0: a * .86, a1: b * .98, r0: r * .36, r1: r * 1.02, rx: -(p + q) * .5 * D2R, rz: (q - p) * .5 * D2R, c: A.L.tint, c2: A.L.tint2, d: o.fd || .3 }); SFX.swing(o.wt || 1, A); }]]
   };
 }
 function thrust(o) {
   const d = o.d || .42, t = x => x * d, r = o.r || 4.2; return {
-    d, k: [[t(.26), { wy: -4, wp: o.p ?? 3, gx: -.27, gy: -.2, gz: -.24, tw: -54, ln: 2, hy: -.12, lm: 1, hw: 30, flz: .12, frz: -.3 }, 'o'], [t(.42), { wy: 0, wp: o.p ?? -1, gx: -.06, gy: -.1, gz: .42, tw: 34, ln: 26, hy: -.28, hw: -18, ...ST.fl, flz: .62 }, 'x'], [t(.62), { gz: .44, ln: 21 }, 'l'], [d, { gz: .1, tw: -10, ln: 10, hy: -.1, hw: 4 }]],
+    d, sp: 1, k: span(stabK(o.p ?? 0), d),
     h: [{ t: t(.38), s: 'line', r, w: o.w || 1.1, d: o.dmg || 11, k: o.kb || 6, u: o.up || 0, h: o.hs ?? .035, q: .12 }], m: [[t(.24), t(.44), o.step ?? 1.3]], tr: [t(.3), t(.5)], c: t(o.can || .56),
     f: [[t(.34), A => { const [x, z] = A.at(.7); FX.pierce(x, Y(A), z, A.yaw, r, .5, A.L.tint, A.L.tint2); SFX.thrust(A); }]]
   };
 }
 function chop(o) {
   const d = o.d || .56, t = x => x * d, r = o.r || 3.2, j = o.jump || 0; return {
-    d, k: [[t(.3), { wy: 0, wp: 128, gx: -.06, gy: .36, gz: .06, tw: -18, ln: -14, hy: .0, lm: 1, hp: -6, yy: j, flz: .1, frz: -.22, fly: j ? .16 : 0, fry: j ? .3 : 0 }, 'o'], [t(.42), { wp: 50, gy: .22, gz: .34, ln: 6, yy: j * .8 }, 'i'], [t(.5), { wp: -20, gy: -.24, gz: .46, tw: 14, ln: 38, hy: -.36, hp: 10, yy: 0, fly: 0, fry: 0, ...ST.fl, flz: .6 }, 'l'], [t(.72), { wp: -22, ln: 38 }, 'l'], [d, { wp: 4, ln: 12, hy: -.1, gy: -.16, gz: .2, hp: 0 }]],
+    d, sp: 1, k: span(chopK(j, o.lm ?? 1), d),
     h: [{ t: t(.5), s: 'arc', r: r + .3, a: 42, d: o.dmg || 16, k: o.kb || 5, u: o.up ?? 3, h: o.hs ?? .06, q: o.sh ?? .3 }], m: [[t(.2), t(.5), o.step ?? 1.2]], tr: [t(.36), t(.62)], c: t(o.can || .64),
     f: [[t(.4), A => { FX.swoosh(A.pos.x, Y(A, 1.2), A.pos.z, A.yaw, { a0: 125, a1: -22, r0: r * .34, r1: r, rz: PI / 2, c: A.L.tint, c2: A.L.tint2, d: .3 }); SFX.swing(1.3, A); }], [t(.5), A => { const [x, z] = A.at(r * .72); FX.quake(x, z, o.qr || 1.3, A.L.tint, { rocks: 4 }); SFX.slam(.6, A); o.fx && o.fx(A, x, z); }]]
   };
 }
 function rise(o) { // 띄우기
   const d = o.d || .58, t = x => x * d, r = o.r || 3.2; return {
-    d, k: [[t(.26), { wy: -48, wp: -50, gx: -.34, gy: -.42, gz: .06, tw: -46, ln: 18, hy: -.3, lm: o.lm ?? 1, flz: .24, frz: -.3 }, 'o'], [t(.4), { wy: 0, wp: 30, gx: -.05, gy: .0, gz: .42, tw: 6, ln: 4, hy: -.08 }, 'i'], [t(.5), { wy: 20, wp: 112, gx: .02, gy: .5, gz: .2, tw: 24, ln: -14, hy: .04, hp: -14, frp: 24 }, 'l'], [t(.74), { wp: 118, ln: -14 }, 'o'], [d, { wp: 60, gy: .1, gz: .2, ln: 0, hy: -.06, hp: 0, frp: 0 }]],
+    d, sp: 1, k: span(riseK(o.lm ?? 1), d),
     h: [{ t: t(.42), s: 'arc', r: r + .2, a: 65, d: o.dmg || 14, k: 2.4, u: o.up || 10.5, h: .06, q: .25 }], m: [[t(.2), t(.46), o.step ?? 1.1]], tr: [t(.28), t(.62)], c: t(.6),
     f: [[t(.35), A => { FX.swoosh(A.pos.x, Y(A), A.pos.z, A.yaw, { a0: -60, a1: 122, r0: r * .34, r1: r * 1.08, rz: PI / 2 - .35, c: A.L.tint, c2: A.L.tint2, d: .36 }); SFX.swing(1.2, A); const [x, z] = A.at(1.6); FX.dust(x, z, 8, .6, 2); }]]
   };
 }
 function spin(o) { // 제자리/전진 회전 베기
   const n = o.n || 1, d = o.d || .62, t = x => x * d, r = o.r || 3.4, H = [], F = [], S = o.dir || 1; for (let i = 0; i < n; i++) { const a = .24 + i / n * .46, st = .46 / n; H.push({ t: t(a + st * .5), s: 'circ', r, d: o.dmg || 13, k: o.kb || 6, u: o.up ?? 2, h: i === n - 1 ? .06 : .02, q: .2 }); F.push([t(a), A => { FX.swoosh(A.pos.x, Y(A, o.y || 1.05), A.pos.z, A.yaw + i, { a0: -40 * S, a1: 330 * S, r0: r * .42, r1: r * 1.02, rz: (i % 2 ? .1 : -.1), c: A.L.tint, c2: A.L.tint2, d: .38, sp: 2.2 }); SFX.swing(1.1, A); FX.dust(A.pos.x, A.pos.z, 5, 1, 4); }]); }
-  return { d, k: [[t(.2), { wy: -110 * S, wp: 4, ln: 4, hy: -.14, tw: -46 * S, spin: 0, lm: o.lm ?? 1 }, 'o'], [t(.72), { wy: -70 * S, wp: -4, spin: 360 * n * S, tw: -10 * S, ln: 12, hy: -.2, flx: .24, frx: -.24, flz: .1, frz: -.12 }, 'l'], [t(.86), { spin: 360 * n * S + 26 * S, wy: -40 * S }, 'o'], [d, { spin: 360 * n * S, wy: -30 * S, ln: 8, hy: -.1 }]], h: H, f: F, m: [[t(.2), t(.7), o.step ?? 1.4]], tr: [t(.22), t(.76)], c: t(.74) };
+  return { sp: 1, d, k: span(spinK(n, o.lm ?? 1), d), h: H, f: F, m: [[t(.2), t(.7), o.step ?? 1.4]], tr: [t(.22), t(.76)], c: t(.74) };
 }
 const multi = o => { // 연속 찌르기
   const n = o.n || 6, st = o.st || .085, k = [[.12, { wy: -4, wp: 3, gx: -.25, gz: -.2, gy: -.18, tw: -44, ln: 6, hy: -.16, lm: 1, ...ST.fl }, 'o']], h = [], f = []; for (let i = 0; i < n; i++) { const t = .14 + i * st, a = rand(-9, 9), b = rand(-7, 9); k.push([t + st * .45, { wy: a, wp: b, gx: -.08, gy: -.1, gz: .42, tw: 28, ln: 17, hy: -.2 }, 'x'], [t + st, { wy: a * .4, wp: 3, gx: -.24, gz: -.02, gy: -.16, tw: -26, ln: 10 }, 'l']); h.push({ t: t + st * .4, s: 'line', r: o.r || 4, w: 1.5, d: o.dmg || 5, k: 1.2, u: .5, h: .012, q: .07 }); f.push([t + st * .2, A => { const [x, z] = A.at(.7); FX.pierce(x, Y(A) + b * .02, z, A.yaw + a * D2R, o.r || 4, .34, A.L.tint, A.L.tint2, .18); SFX.thrust(A, .6); }]); } const e = .14 + n * st; k.push([e + .1, { wy: -4, wp: 2, gx: -.3, gz: -.28, tw: -58, ln: 0, hy: -.14 }, 'o'], [e + .18, { gx: -.05, gz: .46, gy: -.1, tw: 40, ln: 24, hy: -.24, flz: .55 }, 'x'], [e + .4, { gz: .44 }, 'l'], [e + .52, { gz: .1, tw: 0, ln: 8, hy: -.1 }]); h.push({ t: e + .15, s: 'line', r: 5.6, w: 1.8, d: o.fin || 26, k: 13, u: 4, h: .09, q: .4 }); f.push([e + .13, A => { const [x, z] = A.at(.7); FX.pierce(x, Y(A), z, A.yaw, 6.5, 1, A.L.tint, A.L.tint2, .4); FX.ring(...[A.at(2)[0], Y(A), A.at(2)[1]], .1, {}); SFX.thrust(A, 1.4); SFX.boom(.5, A); }]); return { d: e + .52, k, h, f, m: [[.1, e, .9], [e + .1, e + .2, 1.8]], tr: [.12, e + .3], c: e + .3 };
 };
 // 쌍검
-const dualX = o => { const d = o.d || .4, t = x => x * d, r = o.r || 2.5, s = o.s || 1; return { d, k: [[t(.24), { wy: -110, wp: 34 * s, ly: 110, lp: 34 * s, tw: -8, ln: 0, hy: -.08, flz: .1, frz: -.24 }, 'o'], [t(.5), { wy: 74, wp: -22 * s, ly: -74, lp: -22 * s, gx: .14, gy: -.12, gz: .4, lx: -.14, lv: -.12, lz: .42, tw: 10, ln: 23, hy: -.26, ...ST.fl }, 'i'], [t(.7), { wy: 88, ly: -88 }, 'o'], [d, {}]], h: [{ t: t(.42), s: 'arc', r, a: 80, d: o.dmg || 11, k: o.kb || 4, u: o.up || 0, h: .035, q: .12 }], m: [[t(.2), t(.5), o.step ?? 1.1]], tr: [t(.28), t(.62)], c: t(.56), f: [[t(.34), A => { for (const q of [1, -1]) FX.swoosh(A.pos.x, Y(A), A.pos.z, A.yaw, { a0: -80 * q, a1: 78 * q, r0: r * .4, r1: r, rz: -.42 * q * s, c: A.L.tint, c2: A.L.tint2, d: .27 }); SFX.swing(.8, A); }]] }; };
-const dualAlt = o => { const d = o.d || .36, t = x => x * d, r = o.r || 2.5, L = o.left; const m = sweep({ ...o, d, r, a: L ? 118 : -118, b: L ? -96 : 96, p: o.p ?? 16, q: o.q ?? -8 }); m.k = m.k.map(([a, p, e], i) => { const q = { ...p }; if (L) { q.ly = p.wy; q.lp = p.wp; q.wy = [-150, -130, -120, -120, -110][i]; q.wp = -14; q.tw = clamp((p.wy || 0) * .4, -50, 50); } else { q.ly = [150, 130, 120, 120, 110][i]; q.lp = -14; } return [a, q, e]; }); return m; };
-const dualSpin = o => { const m = spin(o); m.k = m.k.map(([a, p, e]) => [a, { ...p, wy: -88, wp: o.p || 6, ly: 88, lp: o.p || 6, lm: 2, tw: 0 }, e]); return m; };
+const dualX = o => { const d = o.d || .4, t = x => x * d, r = o.r || 2.5, s = o.s || 1; return { d, sp: 1, k: span(crossK(s), d), h: [{ t: t(.42), s: 'arc', r, a: 80, d: o.dmg || 11, k: o.kb || 4, u: o.up || 0, h: .035, q: .12 }], m: [[t(.2), t(.5), o.step ?? 1.1]], tr: [t(.28), t(.62)], c: t(.56), f: [[t(.34), A => { for (const q of [1, -1]) FX.swoosh(A.pos.x, Y(A), A.pos.z, A.yaw, { a0: -80 * q, a1: 78 * q, r0: r * .4, r1: r, rz: -.42 * q * s, c: A.L.tint, c2: A.L.tint2, d: .27 }); SFX.swing(.8, A); }]] }; };
+const dualAlt = o => { const d = o.d || .36, r = o.r || 2.5, L = o.left, m = sweep({ ...o, d, r, a: L ? 118 : -118, b: L ? -96 : 96, p: o.p ?? 16, q: o.q ?? -8 }), k = twinK(cutK(1, 122, 104, o.p ?? 16, o.q ?? -8)); m.k = span(L ? flipK(k) : k, d); return m; };
+const dualSpin = o => { const m = spin(o); m.k = span(twirlK(o.n || 1), m.d); return m; };
 // 백우선 — 바람 칼날
-const gust = o => { const d = o.d || .44, t = x => x * d, s = o.s || 1; return { d, k: [[t(.3), { wy: -100 * s, wp: 40, tw: -34 * s, ln: -2, hy: -.03, lx: .3, lv: -.2, lz: .1 }, 'o'], [t(.5), { wy: 84 * s, wp: 2, tw: 30 * s, ln: 9, hy: -.08, flz: .24, frz: -.18 }, 'i'], [t(.72), { wy: 100 * s, wp: -4 }, 'o'], [d, { wy: 40 * s, wp: 30, ln: 3 }]], h: [{ t: t(.42), s: 'arc', r: 2.6, a: 80, d: o.dmg || 9, k: 4, u: 0, h: .03, q: .1 }], m: [[t(.3), t(.5), .4]], c: t(.58), f: [[t(.4), A => { const [x, z] = A.at(1.4); FX.swoosh(A.pos.x, Y(A), A.pos.z, A.yaw, { a0: -80 * s, a1: 80 * s, r0: .8, r1: 2.7, rz: -.2 * s, c: A.L.tint, c2: A.L.tint2, d: .28 }); for (const q of o.fan || [0]) FX.crescent(x, z, A.yaw + q, { s: o.sz || .62, sp: 21, dist: 9.5, y: 1.05 * A.rig.h, rz: .5 * s, c: A.L.tint, c2: '#fff', tick: (px, pz, set) => G.strike(A, { s: 'circ', r: 1.15, d: o.pd || 9, k: 5, u: o.up || 0, h: .012, q: .03, once: set }, px, pz) }); SFX.wind(.7, A); }]] }; };
-const castUp = (d, fn, o = {}) => ({ d, k: [[d * .24, { wy: -10, wp: 20, gx: -.2, gy: -.3, gz: .2, tw: -20, ln: 12, hy: -.14, lx: .2, lv: -.2, lz: .3 }, 'o'], [d * .42, { wy: 0, wp: 88, gx: -.12, gy: .5, gz: .1, lx: .36, lv: .1, lz: .1, tw: 8, ln: -10, hy: .02, hp: -12 }, 'x'], [d * .82, { gy: .52 }, 'l'], [d, { wp: 60, gy: 0, ln: 0, hy: -.02, hp: 0 }]], f: [[d * .4, fn]], c: d * .7, arm: 1, inv: o.inv });
+const gust = o => { const d = o.d || .44, t = x => x * d, s = o.s || 1; return { d, sp: 1, k: span(gustK(s > 0), d), h: [{ t: t(.42), s: 'arc', r: 2.6, a: 80, d: o.dmg || 9, k: 4, u: 0, h: .03, q: .1 }], m: [[t(.3), t(.5), .4]], c: t(.58), f: [[t(.4), A => { const [x, z] = A.at(1.4); FX.swoosh(A.pos.x, Y(A), A.pos.z, A.yaw, { a0: -80 * s, a1: 80 * s, r0: .8, r1: 2.7, rz: -.2 * s, c: A.L.tint, c2: A.L.tint2, d: .28 }); for (const q of o.fan || [0]) FX.crescent(x, z, A.yaw + q, { s: o.sz || .62, sp: 21, dist: 9.5, y: 1.05 * A.rig.h, rz: .5 * s, c: A.L.tint, c2: '#fff', tick: (px, pz, set) => G.strike(A, { s: 'circ', r: 1.15, d: o.pd || 9, k: 5, u: o.up || 0, h: .012, q: .03, once: set }, px, pz) }); SFX.wind(.7, A); }]] }; };
+const castUp = (d, fn, o = {}) => ({ d, sp: 1, k: span(castK, d), f: [[d * .4, fn]], c: d * .7, arm: 1, inv: o.inv });
 const ROAR = (d, t1) => [[t1 * .8, { wy: -70, wp: 60, gx: -.3, gy: .0, gz: .1, lm: 0, lx: .3, lv: -.1, lz: .2, tw: -8, ln: 20, hy: -.2, hp: 14, flx: .24, frx: -.24, flz: .1, frz: -.1 }, 's'], [t1, { wy: -88, wp: 16, gx: -.5, gy: .08, gz: -.02, lx: .52, lv: .06, lz: -.02, tw: 0, ln: -16, hy: -.12, hp: -22 }, 'x'], [d * .8, { ln: -14, hp: -18 }, 'l'], [d, { ln: 4, hp: 0, lm: 1, wy: -14, wp: 24 }]];
 const RUSH = { wy: -4, wp: 2, gx: -.2, gy: -.16, gz: .2, tw: -30, ln: 34, hy: -.3, lm: 1, hw: 18, hp: -18, flx: .12, flz: .55, frx: -.13, frz: -.62, frp: 40, fry: .1 };
 
 // ── 긴 자루 무기: 두 손으로 잡고 발·허리·어깨·칼끝 순서로 힘이 나간다 ──
-const PZ = { fly: 0, fry: 0, flp: 0, frp: 0, yy: 0, hp: 0, hw: 0 };
 // 한 번 휘두르는 열쇠 자세. R=오른쪽에서 왼쪽, L=왼쪽에서 오른쪽. t는 0~1, g=크기(1 보통)
 function swing(o) {
   const R = o.R, p = o.p ?? 8, q = o.q ?? -4, g = o.g || 1, a = o.a ?? 134, b = o.b ?? 118, mp = (p + q) / 2 + (o.dip || 0), u = o.up || 0;
@@ -90,7 +182,6 @@ function swing(o) {
     [1, { wy: -b, wp: q + 4, gx: -.44, gy: -.08, gz: .05, tw: -42, ln: 8, rl: 1, hy: -.15, hz: .06, hx: 0, lm: 0, lx: .32, lv: -.16, lz: .24, hw: 14, flp: 16 }]
   ];
 }
-const span = (L, d, t0 = 0) => L.map(([t, o]) => [t0 + t * d, o]);
 function pSweep(o) {
   const d = o.d || .56, t = x => x * d, R = (o.a ?? -128) < 0, r = o.r || 3.4, a = Math.abs(o.a ?? 134), b = Math.abs(o.b ?? 118), p = o.p ?? 8, q = o.q ?? -4, S = R ? 1 : -1;
   return { sp: 1, d, k: span(swing({ ...o, R, a, b, p, q }), d), h: [{ t: t(.5), s: 'arc', r, a: o.arc || 95, d: o.dmg || 11, k: o.kb || 4.5, u: o.up || 0, h: o.hs ?? .035, q: o.sh ?? .12 }], m: [[t(.22), t(.56), o.step ?? 1.1]], tr: [t(.38), t(.74)], c: t(o.can || .64),
@@ -132,7 +223,7 @@ function pRise(o) {
       [.49, { wy: 2, wp: 44, gx: -.05, gy: .14, gz: .44, tw: 18, ln: 0, hy: -.08, hz: .13, frp: 28, hp: -10 }],
       [.57, { wy: 24, wp: 100, gx: .04, gy: .45, gz: .24, tw: 34, ln: -13, hy: .03, hp: -18, frp: 44, flz: .3 }],
       [.76, { wy: 32, wp: 122, gx: .04, gy: .5, gz: .13, tw: 38, ln: -15, hy: .03, sl: -.42 }],
-      [1, { wy: -14, wp: 52, gx: -.12, gy: .04, gz: .2, tw: -8, ln: 0, hy: -.09, hz: .02, hp: 0, frp: 4, flz: .28, frz: -.26 }]], d),
+      [1, { wy: -10, wp: 78, gx: -.17, gy: .02, gz: .33, tw: -8, ln: 0, hy: -.09, hz: .02, hp: 0, frp: 4, flz: .28, frz: -.26 }]], d),
     h: [{ t: t(.47), s: 'arc', r: r + .2, a: 65, d: o.dmg || 14, k: 2.4, u: o.up || 10.5, h: .06, q: .25 }], m: [[t(.2), t(.5), o.step ?? 1.1]], tr: [t(.34), t(.68)], c: t(.66),
     f: [[t(.4), A => { FX.swoosh(A.pos.x, Y(A), A.pos.z, A.yaw, { a0: -60, a1: 122, r0: r * .34, r1: r * 1.08, rz: PI / 2 - .35, c: A.L.tint, c2: A.L.tint2, d: .36 }); SFX.swing(1.2, A); const [x, z] = A.at(1.6); FX.dust(x, z, 8, .6, 2); }]] };
 }
