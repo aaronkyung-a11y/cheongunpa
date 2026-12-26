@@ -48,6 +48,7 @@ Object.assign(Actor.prototype, {
 Object.assign(G, {
   loose: [], cavT: 0,
   cavThink(s, d) {
+    if (this.duR && DU.crowd(s, d)) return;
     const P = this.net ? this.hero(s.x, s.z) : this.P, t = this.tm(s); s.tt -= d; s.fl2 = 0; if (s.tt <= 0 || !s.tg || (s.tg instanceof Actor ? s.tg.st === 'dead' || s.tg.st === 'gone' : !s.tg.on || s.tg.hp <= 0)) { s.tt = rand(1.6, 3); s.tg = null; let bd = 60; if (t === 1) { const q = hyp(P.pos.x - s.x, P.pos.z - s.z) * .5; if (q < bd) { bd = q; s.tg = P; } } else for (const f of this.foes) if (!isDead(f)) { const q = hyp(f.pos.x - s.x, f.pos.z - s.z) * 1.2; if (q < bd) { bd = q; s.tg = f; } } for (let i = 0; i < 20; i++) { const o = this.S[rnd() * this.S.length | 0]; if (!o || !o.on || o.hp <= 0 || this.tm(o) === t) continue; const q = hyp(o.x - s.x, o.z - s.z); if (q < bd) { bd = q; s.tg = o; } } }
     const T = s.tg, A = T instanceof Actor; let tx = s.x + Math.sin(s.yaw) * 20, tz = s.z + Math.cos(s.yaw) * 20, D = 99; if (T) { tx = A ? T.pos.x : T.x; tz = A ? T.pos.z : T.z; D = hyp(tx - s.x, tz - s.z); } else if (t === 0) { tx = P.pos.x + Math.sin(s.off) * 9; tz = P.pos.z + Math.cos(s.off) * 9; if (hyp(tx - s.x, tz - s.z) < 6) s.cs = 0; }
     { const w = WALL.way(s, s.x, s.z, tx, tz, d); if (w) { tx = w[0]; tz = w[1]; D = 99; } } s.cT -= d; s.re = Math.max(0, (s.re || 0) - d * 1.7); const w = wrapA(Math.atan2(tx - s.x, tz - s.z) - s.yaw); let tr = 2.3, v = 11.6 * (t ? this.D.spd : 1.05);
