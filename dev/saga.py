@@ -111,9 +111,10 @@ FO={'s01':194.1,'s02':200.2,'s03':207.2,'s04':208.3,'s05':209.1,'s06':214.2,'s07
 for c in S: META[c['id']]=('shu',FO[c['id']],c['link'])
 # 둘째 묶음(saga_b.py): 다 만든 갈래만 넣는다. 목소리를 미리 읽힐 때는 SAGA=all
 import os as _o, saga_b
-ON=('wei','qun','wu') if _o.environ.get('SAGA')=='all' else ('wei','qun')
+ON=('wei','qun','wu') if _o.environ.get('SAGA')=='all' else ('wei','qun','wu')
 for c in saga_b.S:
     if c['fac'] in ON: S.append(c); META[c['id']]=(c['fac'],c['ord'],c['link'])
 # 작은 카드로 자를 때의 가로 자리
 CROP={'s01':.22,'s02':.86,'s03':.24,'s04':.78,'s05':.84,'s06':.22,'s07':.40,'s08':.70,'s09':.26,'s10':.74,'s11':.80,'s12':.28,'s13':.24,'s14':.86}
 CROP.update({'w01':.74,'w02':.42,'w03':.2,'w04':.92,'w05':.42,'w06':.12,'w07':.42,'w08':.76,'w09':.15,'q01':.62,'q02':.06,'q03':.5,'q04':.3})
+CROP.update({'u01':.55,'u02':.35,'u03':.45,'u04':.62,'u05':.6,'u06':.62,'u07':.78,'u08':.86})

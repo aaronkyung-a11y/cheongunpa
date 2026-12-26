@@ -50,7 +50,11 @@ gongsunyuan:fan,2,연왕의 검 燕王/cav,2,요동 철기 遼騎>fan,3,연왕�
 caoshuang:cav,2,금군 돌격 禁軍/fan,2,대장군검 大將軍>cav,3,금군 돌격 禁軍/snipe,4,금군의 쇠뇌 禁弩
 jiling:cross,2,삼첨도 회전 三尖刀/pulse,3,오십 근 五十斤>cross,3,삼첨도 회전 三尖刀/dash,3,산동 돌진 山東
 lijue:cav,2,비웅군 飛熊/pulse,2,태사의 복수 復讐>cav,3,비웅군 飛熊/dash,3,약탈 掠奪
-xiahouyuan:dash,3,천리 급습 千里/behind,2,번개 기습 急襲>dash,5,천리 급습 千里/behind,4,번개 기습 急襲`.split('\n')) { const [id, b] = q.split(':'); DUP[id] = b.split('>').map(p => p.split('/').map(s => { const [k, n, r] = s.split(','), w = r.split(' '), e = /^[fb]$/.test(w[w.length - 1]) ? w.pop() : '', han = w.pop(); return { k, n: +n, name: w.join(' '), han, e }; })); }
+xiahouyuan:dash,3,천리 급습 千里/behind,2,번개 기습 急襲>dash,5,천리 급습 千里/behind,4,번개 기습 急襲
+taishici:snipe,4,백발백중 百中/dash,2,쌍극창 雙戟>snipe,6,백발백중 百中/dash,4,신정의 결투 神亭
+huangzu:snipe,3,천 개의 쇠뇌 千弩/fan,2,강하의 칼 江夏>snipe,5,천 개의 쇠뇌 千弩/pulse,3,늙은 여우 老狐
+zhuguang:fan,2,태수검 太守/snipe,3,성벽의 쇠뇌 城弩>fan,3,태수검 太守/cav,2,마지막 수비 死守
+shamoke:pulse,3,철질려골타 鐵蒺藜/snipe,3,독화살 毒箭>pulse,4,철질려골타 鐵蒺藜/snipe,5,독화살 毒箭`.split('\n')) { const [id, b] = q.split(':'); DUP[id] = b.split('>').map(p => p.split('/').map(s => { const [k, n, r] = s.split(','), w = r.split(' '), e = /^[fb]$/.test(w[w.length - 1]) ? w.pop() : '', han = w.pop(); return { k, n: +n, name: w.join(' '), han, e }; })); }
 const DU = {
   R: 11.5, floor: f => f.maxhp * [0, .62, .3, 0][f.dsg] + (f.dsg === 3 ? .5 : 0),
   // 총대장으로 나온 이름난 장수에게 결전을 건다

@@ -44,3 +44,13 @@ SPEC.update({
 'q03':dict(grass=0,hero=dict(m='S1',t=.3,x=-.9,z=-31.4,yaw=P-.05),cam=[1.7,2.9,-41.6,-.5,3.3,-30,40],men="for(let i=0;i<40;i++)put(i%2,['spear','sword'][(i>>1)%2],(i%2?1:-1)*(7+(i%10>>1)*1.7),-30+(i/10|0)*4,(i%2?-1:1)*1.5,{ban:i%11===2});"),
 'q04':dict(hero=dict(ride=1,x=.6,z=-33,yaw=P-.35,v=0),cam=[3.4,1.0,-25.4,-1.4,6.2,-56,48],js="()=>{TV.wallF.call(G,1)}",men="for(let i=0;i<5;i++)put(0,'cav',-14+i*2.6,-28-R()*3,PI,{});"),
 })
+SPEC.update({
+'u01':dict(hero=dict(m='win',x=1.0,z=40.5,yaw=P-.15),act=[dict(id='sunce',team=0,m='win',x=-1.7,z=41.6,yaw=P+.25)],grass=0,cam=[1.0,.85,34.6,-1.4,3.4,60,44],js="()=>{for(const f of W.fleet){const p=f.position;for(let k=0;k<4;k++)W.fires.push([p.x-6+k*4,2.4+RR()*3,p.z,2.6+RR()*1.4,1]);}}",n=130),
+'u02':dict(hero=dict(m='C',i=1,t=.3,x=9.4,z=39,yaw=.5),cam=[6.4,.95,33.4,15,4.6,60,46],grass=0,men="for(let i=0;i<14;i++)put(i%2?1:0,['spear','sword'][i%2],-2+i*2.2,42+R()*3,R()*6,{a:.4,l:.1});",each="if(i>n-9){for(let k=0;k<14;k++){const x=-4+rnd()*34,z=41+rnd()*16;Shots.fly(x,rnd()*12+2,z,-3,-22,-18,.45,{L:2,s:1.6})}}"),
+'u03':dict(mood='ruxu',hero=dict(ride=1,x=1.6,z=37.5,yaw=P-.5,v=0),js="()=>{TV.mourn.call(G,1)}",cam=[3.4,.95,30.4,-1.4,3.2,48,46],men="for(let i=0;i<20;i++)put(0,['spear','sword'][i%2],-15+i*1.5,41+R()*2,PI,{ban:0});",grass=0),
+'u04':dict(hero=dict(m='win',x=1.0,z=37.6,yaw=P-.25),act=[dict(id='liubei',team=0,x=-1.7,z=42.2,yaw=P+.3)],cam=[2.6,.85,33.4,-.9,2.5,54,42],grass=0,men="for(let i=0;i<8;i++)put(0,'sword',-6+i*1.6+(i>3?2:0),43.6+R(),PI,{});"),
+'u05':dict(hero=dict(m='win',x=-1.6,z=.5,yaw=P-.5),cam=[-3.2,.9,6.4,1.6,4.8,-22,46],js="()=>{SG.E.forEach(e=>e.g.visible=false)}",men="for(let i=0;i<44;i++)put(0,['spear','sword','spear'][i%3],-22+(i%15)*3.1+R(),-4-(i/15|0)*3.4-R()*2,PI,{w:1,a:R()<.4?.4:0,ban:i%9===3});"),
+'u06':dict(h='ganning',hero=dict(x=80,z=80),act=[dict(id='sunquan',team=0,ride=1,x=.4,z=-3.2,yaw=.25,v=10)],cam=[-4.8,.9,6.2,1.2,3.4,-8,44],js="()=>{const h=W.h;W.h=(x,z)=>Math.abs(z+3.2)<2.6&&Math.abs(x)<4?1.9:h(x,z)}",men="for(let i=0;i<14;i++)put(1,'cav',-20+i*3.2,-22-R()*4,R()*.3,{});for(let i=0;i<30;i++)put(1,['spear','sword'][i%2],-24+i*1.7,-18-R()*3,0,{w:1,ban:i%9===2});"),
+'u07':dict(hero=dict(m='win',x=12.4,z=17.9,yaw=P-.35),cam=[9.6,7.6,21.6,17,7.0,2,46],js="()=>{SG.E.forEach(e=>e.g.visible=false);for(const [x,z] of [[-10,-20],[14,-24],[30,-14],[4,-30],[24,-34]])W.fires.push([x,1.4,z,1.6,1])}",men="for(let i=0;i<90;i++)put(1,['spear','sword','spear'][i%3],-20+(i%22)*3+R(),-4-(i/22|0)*4-R()*2,0,{ban:i%11===3});",n=120),
+'u08':dict(hero=dict(kn=1,x=1.9,z=-39.2,yaw=.25),cam=[-.9,.85,-32.6,.9,3.9,-46,46],grass=0,js="()=>{W.crow.k=.8}",each="crowTick(i*.034)"),
+})
