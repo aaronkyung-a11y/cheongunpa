@@ -46,4 +46,4 @@ const LINK = {
   send(u8) { const d = this.dc; if (d && d.readyState === 'open') { if (d.bufferedAmount < 60000) try { d.send(u8); return 2; } catch (e) { } else return 0; } if (this.br) return this.br.pub(this.top(this.role === 'h' ? 'g' : 'h'), u8) ? 1 : 0; return 0; },
   close(bye) { if (this.role && bye && this.peer) this.ctl({ t: 'bye' }); clearInterval(this.tm); this.role = ''; const B = this.B, pc = this.pc; this.B = []; this.br = null; this.peer = ''; this.dc = this.pc = null; this.way = ''; setTimeout(() => { B.forEach(b => b.close()); try { pc && pc.close(); } catch (e) { } }, bye ? 250 : 0); }
 };
-const NETV = 1;
+const NETV = 2;
