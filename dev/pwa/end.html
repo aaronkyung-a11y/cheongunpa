@@ -14,3 +14,4 @@
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(r){if(app)setTimeout(function(){r.active&&r.active.postMessage('warm')},15000)}).catch(function(){})}
 })()
 </script>
+<script type="module" src="js/count.js"></script>

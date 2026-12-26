@@ -8,10 +8,11 @@ h=rd('index.html')
 for m,f in (('<!--PWA_HEAD-->','pwa/head.html'),('<!--PWA_LOGO-->','pwa/logo.html'),('<!--PWA_BTN-->','pwa/btn.html'),('<!--PWA_END-->','pwa/end.html')): assert m in h,m; h=h.replace(m,rd(f).strip().replace('__VER__',ver))
 h=h.replace("/*PWA_LIB*/","new URL('lib/three.module.min.js', location.href).href, "); h=re.sub(r'<meta name="claude:search"[^>]*>\n','',h)
 open(D+'/index.html','w').write(h)
+os.makedirs(D+'/js',exist_ok=True); shutil.copy(R+'/pwa/count.js',D+'/js/') # 집계(앱 주소 판에만)
 for d in ('a','b','m','icons','lib'): shutil.copytree(R+'/'+d,D+'/'+d,ignore=shutil.ignore_patterns('pos.json'))
 shutil.copy(R+'/manifest.webmanifest',D); open(D+'/.nojekyll','w').close()
 man={}
-for d in ('a','b','m','icons','lib'):
+for d in ('a','b','m','icons','lib','js'):
     for f in sorted(glob.glob(f'{D}/{d}/*')): man[os.path.relpath(f,D)]=hashlib.sha1(open(f,'rb').read()).hexdigest()[:10]
 man['manifest.webmanifest']=hashlib.sha1(open(D+'/manifest.webmanifest','rb').read()).hexdigest()[:10]
 core=['lib/three.module.min.js','lib/three.core.min.js','manifest.webmanifest','icons/icon-192.png']
