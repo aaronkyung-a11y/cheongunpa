@@ -31,5 +31,5 @@ function fieldWorld(S, KD, g, M, r, colr, foe, ally, c) {
   if (S.sea) { const wg = new THREE.PlaneGeometry(330, 130, 40, 12); wg.rotateX(-PI / 2); const wm = new THREE.Mesh(wg, riverMat(c.sv, '#1c2226', '#7a8a94')); wm.position.set(0, -.18, 115); g.add(wm); for (let i = 0; i < 7; i++) { const x = -42 + i * 14 + r() * 4; PROP.put('rock', x, 49.5 + r() * 2, r() * 6, .7 + r() * .6, -.2); } }
   if (S.rise) { // 차오르는 물: 처음에는 땅 밑에 있다
     const wg = new THREE.PlaneGeometry(330, 330); wg.rotateX(-PI / 2); const m = new THREE.Mesh(wg, riverMat(c.sv, '#20242a', '#76828a')); m.material.uniforms.a.value.set('#2a2c2c'); m.position.y = -1.6; m.renderOrder = 1; m.visible = false; g.add(m); W.rise = m; }
-  for (const gt of W.gates) if (gt.han) gateSign(M, g, gt, c.dark);
+  for (const gt of W.gates) if (gt.han) gateSign(M, g, gt, c.dark); fieldMore(S, KD, g, M, r, colr, foe, ally, c);
 }

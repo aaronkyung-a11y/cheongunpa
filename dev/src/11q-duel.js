@@ -41,7 +41,16 @@ menghuo:pulse,3,만왕진동 蠻王/dash,2,들소돌진 野牛>pulse,4,만왕진
 luxun:grid,2,화소연영 火燒連營 f/chase,4,유성화 流星火 f>grid,3,화소연영 火燒連營 f/chase,6,유성화 流星火 f
 dengai:behind,3,음평기습 陰平奇襲/pulse,2,산사태 山崩>behind,4,음평기습 陰平奇襲/dash,4,등산돌격 登山
 hanxuan:snipe,3,태수의 쇠뇌 太守弩/fan,2,의심의 칼 疑刀>snipe,4,태수의 쇠뇌 太守弩/cav,2,장사 기병 長沙騎
-xuhuang:fan,2,백염부 白焰斧/pulse,3,장구직입 長驅直入>fan,3,백염부 白焰斧/dash,4,장구직입 長驅直入`.split('\n')) { const [id, b] = q.split(':'); DUP[id] = b.split('>').map(p => p.split('/').map(s => { const [k, n, r] = s.split(','), w = r.split(' '), e = /^[fb]$/.test(w[w.length - 1]) ? w.pop() : '', han = w.pop(); return { k, n: +n, name: w.join(' '), han, e }; })); }
+xuhuang:fan,2,백염부 白焰斧/pulse,3,장구직입 長驅直入>fan,3,백염부 白焰斧/dash,4,장구직입 長驅直入
+xurong:cav,2,서량 추격대 西凉騎/fan,2,매복의 칼 伏刀>cav,3,서량 추격대 西凉騎/dash,3,몰이창 逐鹿
+chunyu:pulse,3,취한 발구름 醉步/fan,2,술기운 醉刀>pulse,4,취한 발구름 醉步/dash,3,비틀거리는 돌진 狂奔
+tadun:cav,2,초원의 철기 鐵騎/dash,3,초원의 바람 朔風>cav,3,초원의 철기 鐵騎/fan,3,선우의 칼 單于刀
+masu:snipe,3,고지의 화살 居高/cav,2,산을 내려오는 기세 破竹>snipe,5,고지의 화살 居高/dash,3,파죽지세 破竹
+gongsunyuan:fan,2,연왕의 검 燕王/cav,2,요동 철기 遼騎>fan,3,연왕의 검 燕王/pulse,3,최후의 발악 困獸
+caoshuang:cav,2,금군 돌격 禁軍/fan,2,대장군검 大將軍>cav,3,금군 돌격 禁軍/snipe,4,금군의 쇠뇌 禁弩
+jiling:cross,2,삼첨도 회전 三尖刀/pulse,3,오십 근 五十斤>cross,3,삼첨도 회전 三尖刀/dash,3,산동 돌진 山東
+lijue:cav,2,비웅군 飛熊/pulse,2,태사의 복수 復讐>cav,3,비웅군 飛熊/dash,3,약탈 掠奪
+xiahouyuan:dash,3,천리 급습 千里/behind,2,번개 기습 急襲>dash,5,천리 급습 千里/behind,4,번개 기습 急襲`.split('\n')) { const [id, b] = q.split(':'); DUP[id] = b.split('>').map(p => p.split('/').map(s => { const [k, n, r] = s.split(','), w = r.split(' '), e = /^[fb]$/.test(w[w.length - 1]) ? w.pop() : '', han = w.pop(); return { k, n: +n, name: w.join(' '), han, e }; })); }
 const DU = {
   R: 11.5, floor: f => f.maxhp * [0, .62, .3, 0][f.dsg] + (f.dsg === 3 ? .5 : 0),
   // 총대장으로 나온 이름난 장수에게 결전을 건다

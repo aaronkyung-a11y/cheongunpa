@@ -1,7 +1,7 @@
 // ───────────────────────── 11r. 공성과 수성 ─────────────────────────
 // 셈은 방장(또는 혼자일 때)만 한다: SG.tick·SG.wave. 모습은 저마다 상태(st·d·hp)를 보고 그린다: SG.fx
 const SGT = {
-  siege: { goal: '충차를 성문까지 밀거나, 성벽에 올라 도르래를 부수어 성문을 열어라', say: ['저 문을 여는 자가, 오늘의 이름을 얻는다.', '북이 울리면, 아무도 뒤를 돌아보지 않는다.'] },
+  siege: { goal: '충차를 밀거나 도르래를 부수어 성문을 열어라', say: ['저 문을 여는 자가, 오늘의 이름을 얻는다.', '북이 울리면, 아무도 뒤를 돌아보지 않는다.'] },
   wall: { goal: '원군이 올 때까지 사다리와 충차를 부수며 성문을 지켜라', say: ['성벽 아래가 까맣게 메워졌다.', '이 문이 열리면, 뒤에는 아무도 없다.'] }
 };
 const ENGT = { 충차: 58, '충차!': 58, 사다리: 31, 도르래: 31 };
@@ -35,7 +35,7 @@ const SG = {
   line(i, at = 0) { const P = G.P, L = LINE7[P.id]; if (!L) { VO.say(P, 1, at); return; } FX.after(at || .01, () => { if (!G.on || G.over || P.st === 'dead') return; const d = (VOX[L[0]] || [])[L[1] + i]; UI.line(P.L.ko, L[2 + i * 2], (d ? d[1] : 2) + .7, L[3 + i * 2], P.L.tint); VO.clip(L[0], L[1] + i, { rev: .4 }); }); },
   // ── 셈 ──
   tick(raw, dt) {
-    const cs = W.cs; if (G.over || G.intro) return; this.T += dt; cs.way = cs.gate.open || cs.lad.some(l => l.open && !l.ally) ? 1 : 0; for (const e of this.E) { e.t += dt; if (e.k === 'lad') this.lad(e, dt); } if (cs.atk) this.atk(raw, dt); else this.def(raw, dt); this.cats(dt);
+    const cs = W.cs; if (G.ch) G.both8(dt); if (G.over || G.intro) return; if (!this.hold) this.T += dt; cs.way = cs.gate.open || cs.lad.some(l => l.open && !l.ally) ? 1 : 0; for (const e of this.E) { e.t += dt; if (e.k === 'lad') this.lad(e, dt); } if (cs.atk) this.atk(raw, dt); else this.def(raw, dt); this.hold || this.cats(dt); if (G.ch && !G.over) G.talk_('tick', raw, dt);
   },
   lad(e, dt) {
     const cs = W.cs; if (e.st === 1) { e.d -= (e.team ? 2.5 : 2.7) * dt; if (e.d <= CST.LD) { e.d = CST.LD; this.set(e, 2); } } else if (e.st === 2 && e.t > 1.5) { this.set(e, 3); if (!e.team) { this.say('l0', () => { UI.big('성벽에 사다리가 걸렸다', '登城'); SFX.horn(null, 1); FX.after(2.6, () => G.on && !G.over && !cs.gate.open && UI.toast('사다리로 올라가 도르래를 부수면 성문이 열린다')); }); let n = 0; for (const s of G.S) if (n < 7 && s.on && s.hp > 0 && s.team === 0 && !s.wl && hyp(s.x - e.x, s.z - cs.Z(CST.LD)) < 40) { n++; s.gx = e.x * .56; s.gz = cs.Z(-2.8); s.tg = null; s.run = 1; } } else { UI.toast(`${e.x < 0 ? '서쪽' : '동쪽'} 성벽에 사다리가 걸렸다!`); SFX.gong(.5); } } else if (e.st === 4 && e.t > 1.6) { this.set(e, 0); e.d = 58; e.hp = e.mhp; }
@@ -45,7 +45,7 @@ const SG = {
     const cs = W.cs, r = this.ram, M = G.max, x = 0, z = cs.Z(r.d), g = cs.gate, STOP = 3.1; if (this.T > 11 && this.E[1].st === 0 && !this.nt.a) { this.nt.a = 1; this.set(this.E[1], 1); UI.toast('사다리차가 성벽으로 간다'); } if (this.T > 34 && !this.nt.b) { this.nt.b = 1; this.set(this.E[2], 1); }
     if (!g.open) {
       const n = this.foes(x, z, 4.4), al = this.near(x, z, 11), a2 = this.foes(x, z, 7, 0); if (r.st === 1 || r.st === 2) { if (n) r.hp -= Math.min(n, 9) * .62 * dt * G.D.dmg; else r.hp = Math.min(100, r.hp + dt * 1.2); if (r.hp <= 0) { r.hp = 0; r.o = r.st; this.set(r, 3); UI.big('충차가 멈췄다. 고치는 동안 지켜라', '損', 1); SFX.gong(.7); } }
-      if (r.st === 1) { const go = n < 5 && (al || a2 > 1); if (go) r.d -= dt * (al ? 1.35 : .75) * (n ? .6 : 1); if (!go && !al && (this.stT = (this.stT || 0) - dt) <= 0) { this.stT = 9; UI.toast('충차가 멈춰 섰다. 곁으로 가야 나아간다'); } if (r.d <= STOP) { r.d = STOP; this.set(r, 2); UI.big('충차가 성문에 닿았다', '衝'); SFX.horn(null, .9); UI.mission('성문이 깨질 때까지 충차를 지켜라'); } G.hud = `충차 ${Math.ceil(r.hp)}% · 성문까지 ${Math.max(0, Math.round(r.d - STOP))}걸음`; }
+      if (r.st === 1) { const go = !this.hold && n < 5 && (al || a2 > 1); if (go) r.d -= dt * (al ? 1.35 : .75) * (n ? .6 : 1); if (!go && !al && !this.hold && (this.stT = (this.stT || 0) - dt) <= 0) { this.stT = 9; UI.toast('충차가 멈춰 섰다. 곁으로 가야 나아간다'); } if (r.d <= STOP) { r.d = STOP; this.set(r, 2); UI.big('충차가 성문에 닿았다', '衝'); SFX.horn(null, .9); UI.mission('성문이 깨질 때까지 충차를 지켜라'); } G.hud = `충차 ${Math.ceil(r.hp)}% · 성문까지 ${Math.max(0, Math.round(r.d - STOP))}걸음`; }
       else if (r.st === 2) { const per = al ? 1.9 : 2.5; if (r.t >= per) { r.t = 0; this.gateHit(4.4 / (1 + .14 * G.D.hp - .14), 1); } G.hud = `충차 ${Math.ceil(r.hp)}% · 성문 ${Math.ceil(Math.max(0, G.gd))}%`; }
       else if (r.st === 3) { if (!n) r.hp += dt * 11; else r.hp = Math.max(0, r.hp - dt * 2); if (r.hp >= 60) this.set(r, r.o || 1); G.hud = n ? `충차를 고칠 수 없다 · 둘레의 적 ${n}` : `충차를 고치는 중 ${Math.round(r.hp / .6)}%`; }
       if (G.gd <= 0) { this.open('ram'); return; }
@@ -60,10 +60,10 @@ const SG = {
   },
   open(how) {
     const cs = W.cs; if (cs.gate.open) return; cs.gate.open = how === 'ram' ? 2 : 1; G.gd = 0; if (cs.atk) {
-      UI.big(how === 'ram' ? '성문을 깨뜨렸다' : '성문이 열렸다', how === 'ram' ? '破' : '開'); SFX.horn(null, 1); SFX.gong(1); for (let i = 0; i < 5; i++) SFX.drum(1, i * .2); UI.mission('성안으로 밀고 들어가라'); const M = G.max; G.squad(1, 0, cs.Z(-17), Math.round(M * .2), { r: 9 }); for (const s of [-1, 1]) G.squad(1, s * 15, cs.Z(-24), Math.round(M * .08), { r: 5 }); G.squad(0, 0, cs.Z(16), Math.round(M * .1), { r: 5, yaw: PI, ban: 2, hur: 1 }); for (const s of G.S) if (s.on && s.team === 0) { s.run = 0; s.gx = s.gz = null; } G.drop(3, cs.Z(6), 'bun'); G.drop(-3, cs.Z(6), 'wine'); this.nx = 5; this.set(this.ram, 5);
+      UI.big(how === 'ram' ? '성문을 깨뜨렸다' : '성문이 열렸다', how === 'ram' ? '破' : '開'); SFX.horn(null, 1); SFX.gong(1); for (let i = 0; i < 5; i++) SFX.drum(1, i * .2); UI.mission('성안으로 밀고 들어가라'); const M = G.max; G.squad(1, 0, cs.Z(-17), Math.round(M * .2), { r: 9 }); for (const s of [-1, 1]) G.squad(1, s * 15, cs.Z(-24), Math.round(M * .08), { r: 5 }); G.squad(0, 0, cs.Z(16), Math.round(M * .1), { r: 5, yaw: PI, ban: 2, hur: 1 }); for (const s of G.S) if (s.on && s.team === 0) { s.run = 0; s.gx = s.gz = null; } G.drop(3, cs.Z(6), 'bun'); G.drop(-3, cs.Z(6), 'wine'); this.nx = 5; this.set(this.ram, 5); G.ch && G.talk_('open');
     }
   },
-  gateHit(k, big, by = 'ram') { const cs = W.cs; if (cs.gate.open) return; this.gl[by] = (this.gl[by] || 0) + k; G.gd = Math.max(0, G.gd - k); this.gk = (this.gk || 0) + 1; if (big && !cs.atk && (this.gT = (this.gT || 0) - 1) <= 0) { this.gT = 3; UI.toast('충차가 성문을 들이받는다! 충차를 부숴라'); } },
+  gateHit(k, big, by = 'ram') { const cs = W.cs; if (cs.gate.open) return; if (G.cp && G.cp.gk) k *= G.cp.gk; this.gl[by] = (this.gl[by] || 0) + k; G.gd = Math.max(0, G.gd - k); this.gk = (this.gk || 0) + 1; if (big && !cs.atk && (this.gT = (this.gT || 0) - 1) <= 0) { this.gT = 3; UI.toast('충차가 성문을 들이받는다! 충차를 부숴라'); } },
   // ── 막는 쪽 ──
   def(raw, dt) {
     const cs = W.cs, r = this.ram, T = 185 - G.left, D = G.D; if (G.left > 9e8 || G.bossOut) return; G.left -= raw;
