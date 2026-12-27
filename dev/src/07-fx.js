@@ -19,16 +19,16 @@ const Parts = (() => {
   const N = 2600, g = new THREE.InstancedBufferGeometry(), A = (n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; };
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const p = A(4), v = A(4), s = A(4), c = A(4); g.setAttribute('iP', p); g.setAttribute('iV', v); g.setAttribute('iS', s); g.setAttribute('iC', c); for (let i = 0; i < N; i++)p.array[i * 4 + 3] = -99; g.instanceCount = N;
   const m = new THREE.ShaderMaterial({
-    ...PM, uniforms: { uT, nz: { value: noiseTex } }, vertexShader: `attribute vec4 iP,iV,iS,iC;uniform float uT;varying vec2 q;varying vec3 col;varying float ag,ty,sd,gy;
+    ...PM, uniforms: { uT, nz: { value: noiseTex }, uEye: U.eye }, vertexShader: `attribute vec4 iP,iV,iS,iC;uniform float uT;uniform vec4 uEye;varying vec2 q;varying vec3 col;varying float ag,ty,sd,gy,nf;
     void main(){float t=uT-iP.w,L=iV.w;ag=t/L;ty=iS.y;q=position.xy;col=iC.rgb;sd=iS.w;if(t<0.||ag>1.){gl_Position=vec4(2.,2.,2.,1.);return;}
     float k=iS.z,e=k>.01?(1.-exp(-k*t))/k:t;vec3 P=iP.xyz+iV.xyz*e+vec3(0.,-.5*iC.w*t*t,0.);
     vec3 vel=iV.xyz*exp(-k*t)+vec3(0.,-iC.w*t,0.);if(ty>2.5&&ty<3.5||ty>5.5&&ty<6.5)P+=vec3(sin(t*3.+sd*9.),sin(t*2.+sd*5.)*.4,cos(t*2.6+sd*7.))*.35*t;
     if(P.y<.03&&iC.w>0.)P.y=.03;
-    vec4 mv=viewMatrix*vec4(P,1.);float z=iS.x;vec2 o=position.xy;gy=9.;
+    vec4 mv=viewMatrix*vec4(P,1.);float z=iS.x;vec2 o=position.xy;gy=9.;nf=1.;
     if(ty<.5){vec3 vv=(viewMatrix*vec4(vel,0.)).xyz;float l=length(vv.xy);vec2 d=l>1e-3?vv.xy/l:vec2(1.,0.);float ln=z*(1.+min(l*.32,9.))*(1.-ag*.7);mv.xy+=d*o.x*ln+vec2(-d.y,d.x)*o.y*z*.2*(1.-ag);}
-    else{float gr=(ty<1.5||ty>6.5)?1.+ag*2.4:(ty<2.5?1.-ag*.55:1.);float r=sd*6.28+(ty>2.5&&ty<3.5?t*5.:t*(sd-.5)*2.);o*=z*gr;if(ty>2.5&&ty<3.5||ty>5.5&&ty<6.5)o.y*=.55*abs(sin(t*4.+sd*20.))+.12;vec2 oo=vec2(o.x*cos(r)-o.y*sin(r),o.x*sin(r)+o.y*cos(r));mv.xy+=oo;gy=P.y+oo.x*viewMatrix[1][0]+oo.y*viewMatrix[1][1];}
+    else{float gr=(ty<1.5||ty>6.5)?1.+ag*2.4:(ty<2.5?1.-ag*.55:1.);float r=sd*6.28+(ty>2.5&&ty<3.5?t*5.:t*(sd-.5)*2.);o*=z*gr;if(ty>2.5&&ty<3.5||ty>5.5&&ty<6.5)o.y*=.55*abs(sin(t*4.+sd*20.))+.12;vec2 oo=vec2(o.x*cos(r)-o.y*sin(r),o.x*sin(r)+o.y*cos(r));if(ty<2.5||ty>6.5){float R_=z*gr;nf=smoothstep(.45,1.15,-mv.z/(1.+R_*1.5));if(uEye.w>0.&&R_>.5){vec3 d_=uEye.xyz-cameraPosition,r_=P-cameraPosition;float L_=length(d_);d_/=L_;float t_=dot(r_,d_);if(t_<L_-.4)nf*=mix(.3,1.,smoothstep(.5,1.3,length(r_-d_*t_)/(R_*.8+.5)));}}/* 카메라 코앞이나 내 장수 앞을 덮는 먼지·연기는 옅게 */mv.xy+=oo;gy=P.y+oo.x*viewMatrix[1][0]+oo.y*viewMatrix[1][1];}
     gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `varying vec2 q;varying vec3 col;varying float ag,ty,sd,gy;uniform sampler2D nz;
+    fragmentShader: `varying vec2 q;varying vec3 col;varying float ag,ty,sd,gy,nf;uniform sampler2D nz;
     void main(){float r=length(q),a=0.;vec4 o;float n=texture2D(nz,q*.18+sd*3.7+vec2(0.,ag*.25)).r;
     if(ty<.5){a=smoothstep(1.,.0,abs(q.y))*smoothstep(1.,.2,abs(q.x));o=vec4(col*a*1.25+vec3(1.)*a*a*.5,a*.3);}
     else if(ty<1.5){a=smoothstep(1.,.25,r+(n-.5)*.9)*(1.-ag)*.46;float sh=smoothstep(-.5,.7,q.y+n-.5);o=vec4(col*mix(.62,1.08,sh)*a,a);}
@@ -38,7 +38,7 @@ const Parts = (() => {
     else if(ty<5.5){a=exp(-r*r*4.5)*(1.-ag);o=vec4(col*a*.7+col*a*a*.4,a*.12);}
     else if(ty<6.5){a=smoothstep(1.,.86,r)*smoothstep(1.,.8,ag);o=vec4(col*a,a);}
     else{a=smoothstep(1.,.1,r+(n-.5)*1.2)*sin(min(ag*4.,1.)*1.57)*(1.-ag)*.5;o=vec4(col*a,a);}
-    if(ty>.5&&ty<2.5||ty>6.5)o*=smoothstep(.0,.55,gy);if(o.a+o.r+o.g+o.b<.004)discard;gl_FragColor=o;}`
+    if(ty>.5&&ty<2.5||ty>6.5)o*=smoothstep(.0,.55,gy);o*=nf;if(o.a+o.r+o.g+o.b<.004)discard;gl_FragColor=o;}`
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 20; FXG.add(mesh); let i = 0, lo = N, hi = -1;
   return {

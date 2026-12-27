@@ -46,10 +46,12 @@ function faceMesh(geo, F) {
 }
 // 그림: 콧방울에서 입꼬리로 내려오는 주름, 미간 주름, 이마에서 흐르는 피, 이와 입안
 const FXS = {
-  vp: 'attribute vec4 aX1,aX2;uniform vec4 uX,uB;uniform float uW1;varying vec3 vBp;varying float vKd;varying vec2 vMu;',
+  vp: 'attribute vec4 aX1,aX2;uniform vec4 uX,uB,uMo;uniform float uW1;varying vec3 vBp;varying float vKd;varying vec2 vMu;',
   vb: `
 vBp=position;vKd=aX2.w*32767./8000.;vMu=uv;{float s=uW1;transformed+=vec3(aX1.z*.0062*uX.z*s+aX2.x*.0036*uB.x,-aX1.x*.0235*uX.x*s+aX1.y*.0062*uX.y*s-aX1.w*.0062*uX.w*s-aX2.y*.0056*uB.x+aX2.z*.0058*uB.y,-aX1.x*.0065*uX.x*s+max(aX1.y,0.)*.0012*uX.y-abs(aX1.z)*.003*max(uX.z,0.));}`,
-  fp: 'uniform vec4 uX,uB,uMo,uNw,uBi;uniform vec2 uCh;varying vec3 vBp;varying float vKd;varying vec2 vMu;uniform sampler2D uNz;float gBd=0.,gTq=0.;float sg_(vec2 p,vec2 a,vec2 b){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*t);}',
+  // 입을 벌리면 턱수염 끝이 목과 옷깃 속으로 파고들어 뜯겨 보인다: 턱 아래쪽은 깊이만 조금 앞으로 당겨 늘 앞에 그린다
+  vz: '\n{float w_=aX1.x*smoothstep(uMo.z-.014,uMo.z-.034,position.y)*step(aX2.w,.1);if(w_>.01){vec4 q_=projectionMatrix*vec4(mvPosition.xy,min(mvPosition.z+.04*w_,-.05),1.);gl_Position.z=q_.z/q_.w*gl_Position.w;}}',
+  fp: 'uniform vec4 uX,uB,uMo,uNw,uBi;uniform vec2 uCh;varying vec3 vBp;varying float vKd;varying vec2 vMu;uniform sampler2D uNz;float gBd=0.,gTq=0.,gBh=0.;float sg_(vec2 p,vec2 a,vec2 b){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*t);}',
   fm: `
 if(vKd>.5){float u=vMu.x*2.-1.,au=abs(u),y=vMu.y;vec3 dk=mix(vec3(.010,.003,.003),vec3(.05,.012,.011),smoothstep(.5,1.,y)*(1.-u*u));
   if(vKd>3.5){float gr=exp(-u*u*60.)*.35;diffuseColor.rgb=mix(vec3(.022,.005,.005),vec3(.22,.060,.055),smoothstep(-.05,.75,y))*(1.-gr)*(1.-.45*u*u);}

@@ -14,7 +14,7 @@ scene.add(sun, sun.target, hemi);
 // 카메라를 따라다니는 약한 보조광(얼굴이 어둠에 묻히지 않게)
 const fill = new THREE.DirectionalLight(0xbfd0ff, .35); camera.add(fill, fill.target); fill.position.set(.6, 1.1, 1); fill.target.position.set(0, 0, -6);
 const gradTex = (() => { const d = new Uint8Array([70, 78, 200, 255, 255].flatMap(v => [v, v, v, 255])); const t = new THREE.DataTexture(d, 5, 1); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
-const U = { rimK: { value: 1.6 }, sunV: { value: new V3() }, rim: { value: C('#ffd9a0') }, time: { value: 0 }, wind: { value: .6 }, nz: { value: noiseTex }, snow: { value: 0 }, wet: { value: 0 }, eye: { value: new THREE.Vector4() }, fc: { value: .14 } };
+const U = { rimK: { value: 1.6 }, sunV: { value: new V3() }, rim: { value: C('#ffd9a0') }, time: { value: 0 }, wind: { value: .6 }, nz: { value: noiseTex }, snow: { value: 0 }, wet: { value: 0 }, eye: { value: new THREE.Vector4() }, fc: { value: .14 }, dt: { value: 1 } };
 // 카메라와 장수 사이를 가린 울타리·막사·나무는 동그랗게 비워 장수가 보이게 한다
 const CUT = `if(uEye.w>0.&&vWp.y>.32){vec3 d_=uEye.xyz-cameraPosition,r_=vWp-cameraPosition;float L_=length(d_);d_/=L_;float t_=dot(r_,d_),k_=t_/L_;if(k_<uEye.w){vec3 e_=r_-d_*t_;e_.y*=1.25;float q_=min(length(e_)/(2.5*max(k_,.12)),length(r_)*.27);if(q_<1.&&(q_<.86||fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>(q_-.86)/.14))discard;}}
 `;
@@ -26,12 +26,12 @@ const KNEE = '\nvec3 KNEE(vec3 c){float m=max(c.r,max(c.g,c.b));return m>1.1?c*(
 
 // 거친 재질: 얼룩·때·눈·물기 + 역광 테두리. (이름은 예전 그대로 쓴다)
 function toonMat(o = {}, hook) {
-  const key = o.key || '', world = key[0] === 'p', cloth = key === 'cape' || key === 'flag'; o = { ...o }; delete o.key; const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: cloth ? .92 : .86, metalness: 0, ...o }), ud = m.userData; ud.flash = ud.flash || { value: 0 }; ud.glow = ud.glow || { value: C('#000') };
+  const key = o.key || '', world = key[0] === 'p', cloth = key === 'cape' || key === 'flag'; o = { ...o }; delete o.key; const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: cloth ? .92 : .86, metalness: 0, ...o }), ud = m.userData; ud.flash = ud.flash || { value: 0 }; ud.hl = ud.hl || { value: 0 }; ud.glow = ud.glow || { value: C('#000') };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uSunV: U.sunV, uRim: U.rim, uRimK: U.rimK, uTime: U.time, uWind: U.wind, uFlash: ud.flash, uGlow: ud.glow, uNz: U.nz, uSnow: U.snow, uWet: U.wet, uEye: U.eye });
+    Object.assign(s.uniforms, { uSunV: U.sunV, uRim: U.rim, uRimK: U.rimK, uTime: U.time, uWind: U.wind, uFlash: ud.flash, uHl: ud.hl, uGlow: ud.glow, uNz: U.nz, uSnow: U.snow, uWet: U.wet, uEye: U.eye });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n#ifdef USE_METAL\nattribute float aM;\n#endif\nvarying float vM;varying vec3 vWp;uniform float uTime,uWind;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_METAL\nvM=aM;\n#else\nvM=0.;\n#endif').replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\nvWp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;varying vec3 vWp;uniform vec3 uSunV,uRim,uGlow;uniform float uFlash,uTime,uRimK,uSnow,uWet;uniform sampler2D uNz;uniform vec4 uEye;float gN;'+KNEE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM;varying vec3 vWp;uniform vec3 uSunV,uRim,uGlow;uniform float uFlash,uTime,uRimK,uSnow,uWet,uHl;uniform sampler2D uNz;uniform vec4 uEye;float gN;'+KNEE)
       .replace('#include <clipping_planes_fragment>', (world || key === 'flag' ? CUT : '') + '#include <clipping_planes_fragment>')
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (world ? 'gN=texture2D(uNz,vWp.xz*.13+vWp.y*vec2(.19,.07)).r*.6+texture2D(uNz,vWp.xz*.61+vWp.yx*.37).g*.4;' : cloth ? 'gN=texture2D(uNz,vUv_*1.3).r*.6+texture2D(uNz,vUv_*vec2(5.,2.)).g*.4;'.replace(/vUv_/g, 'vMapUv') : 'gN=.5;') + (key.startsWith('pm') ? 'diffuseColor.rgb*=.72+gN*.62;' : world || cloth ? 'float gy_=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(gy_),diffuseColor.rgb,.8)*(.34+gN*.86);' : ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.36,vM);roughnessFactor=mix(roughnessFactor,roughnessFactor*.42,uWet*(.4+gN));').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=max(metalnessFactor,vM*.88);')
@@ -40,6 +40,7 @@ function toonMat(o = {}, hook) {
         float fr=fr_;float lit=saturate(dot(normal,uSunV)*.6+.4);
         outgoingLight+=uRim*pow(fr,3.2)*lit*uRimK*(.12+diffuseColor.rgb*1.2);
         outgoingLight+=uGlow*(.1+pow(fr,1.7)*1.3);
+        if(uHl>0.){float kf_=saturate(dot(normal,vec3(-.42,.5,.76))*.8+.2);outgoingLight+=(diffuseColor.rgb*min(4.5,pow(max(dot(diffuseColor.rgb,vec3(.3,.59,.11)),.004),-.36))*(.18+.82*kf_*kf_)+vec3(.13,.115,.095)*pow(fr,2.))*vec3(1.,.96,.9)*uHl;}
         outgoingLight=outgoingLight*(1.+uFlash*1.5)+vec3(.1,.06,.04)*uFlash*(.3+pow(fr,1.5)*2.4);
         outgoingLight=KNEE(outgoingLight);
         #include <opaque_fragment>`);
@@ -107,7 +108,7 @@ const post = (() => {
 
 const Q = { dpr: 1, res: 1, shadows: true, bloom: true, soldiers: 1, level: store.get('q', window.matchMedia && matchMedia('(pointer:coarse)').matches && ((navigator.hardwareConcurrency || 8) <= 6 || (navigator.deviceMemory || 8) <= 4) ? 1 : 2) }; { const a = store.get('qa', null); if (a && store.get('q', null) == null) { Q.level = a.l; Q.res = a.r; } } // 지난번에 맞춰 둔 화질에서 시작한다
 const VIEW = { w: 1280, h: 720, rot: false };
-function applyQuality() {
+function applyQuality() { U.dt.value = Q.level ? 1 : 0;
   const L = Q.level, dp = Math.min(window.devicePixelRatio || 1, [1.25, 1.6, 2][L]);
   Q.dpr = window.__TEST && !window.__DPR ? 1 : Math.max(Math.min(1.1, dp), dp * Q.res); Q.shadows = L > 0; Q.bloom = L > 0;
   sun.castShadow = Q.shadows; const s = L === 2 ? 2048 : 1024; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; }

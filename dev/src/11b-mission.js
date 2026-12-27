@@ -33,7 +33,7 @@ Object.assign(G, {
   openStart(St) { this.open = { t: 0, d: 6.4, L: 0 }; UI.bars(1); $('#hud').style.opacity = 0; UI.stage({ ...St, ...this.stx }); },
   openTick(raw) {
     const O = this.open, P = this.P, St = { ...STAGES[this.cfg.stage], ...this.stx }; O.t += raw; U.time.value += raw * .8; if (O.L < St.say.length && O.t > .7 + O.L * 1.9) UI.line('', St.say[O.L++], 1.8); if (O.t > 4.3 && !O.v) { O.v = 1; this.ch && !(this.cp && this.cp.l0 === 0) ? this.tell(0) : VO.say(P, 1); } P.ix = P.iz = 0; HORSE.begin(); P.update(raw * .6); for (const f of this.pals) { f.ix = f.iz = 0; f.update(raw * .6); } if (O.t > 5.2 && !O.m && this.pals[0]) { O.m = 1; const f = this.pals.find(p => LINES[p.id] && !p.vip); f && FX.after(3.4, () => this.on && !this.over && !this.intro && VO.line(f, 1, 0, 1, 1)); } if (this.tgt) this.tgt.update(raw * .4); this.soldiers(raw * .25, raw * .25); HORSE.end(); FX.update(raw); worldTick(raw, P.pos.x, P.pos.z - 12);
-    if (O.t >= O.d) { this.open = null; UI.bars(0); $('#hud').style.opacity = ''; $('#stage').classList.remove('on'); CAM.snap = 1; UI.hint(); this.ch && this.storyOpen(); }
+    if (O.t >= O.d) { this.open = null; UI.bars(0); $('#hud').style.opacity = ''; UI.titleOff(); CAM.snap = 1; UI.hint(); this.ch && this.storyOpen(); }
   },
   goals() {
     if (W.cs) return SG.goal();
