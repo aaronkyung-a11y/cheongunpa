@@ -19,23 +19,24 @@ function faceMesh(geo, F) {
   }
   // 2. 이와 입안
   let ref = 0, rd = 9; for (let i = 0; i < n0; i++) { const d = hyp(P[i * 3] - xm, P[i * 3 + 1] - c0, P[i * 3 + 2] - F.zl[2]); if (d < rd) { rd = d; ref = i; } }
-  const put = (x, y, z, s, kd, nx, ny, nz, u, v) => { const n = add(ref, ref, 0, s, kd); P[n * 3] = x; P[n * 3 + 1] = y; P[n * 3 + 2] = z; const L = hyp(nx, ny, nz) || 1; [nx, ny, nz, 0].forEach((q, i) => D.normal[n * 4 + i] = Math.round(q / L * 32767)); D.uv[n * 2] = Math.round(u * 65535); D.uv[n * 2 + 1] = Math.round(v * 65535); D.aF[n] = 255; return n; }, N = 12, sk = w / .0245;
+  const put = (x, y, z, s, kd, nx, ny, nz, u, v) => { const n = add(ref, ref, 0, s, kd); P[n * 3] = x; P[n * 3 + 1] = y; P[n * 3 + 2] = z; const L = hyp(nx, ny, nz) || 1; [nx, ny, nz, 0].forEach((q, i) => D.normal[n * 4 + i] = Math.round(q / L * 32767)); D.uv[n * 2] = Math.round(u * 65535); D.uv[n * 2 + 1] = Math.round(v * 65535); D.aF[n] = 255; return n; }, N = 18, sk = w / .0245;
   const strip = (f, kd) => { const r = []; for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1; r.push(f(u)); } for (let i = 0; i < N; i++) for (let j = 0; j < r[0].length - 1; j++) idx.push(r[i][j], r[i][j + 1], r[i + 1][j], r[i + 1][j], r[i][j + 1], r[i + 1][j + 1]); };
-  const zi = u => { const x = xm + u * w; return zl(x); }, X = u => xm + u * w * .9, tb = (u, zb) => lerp(F.zl[2], zi(u), .85) - zb - .004 * u * u;
-  strip(u => { const x = X(u), y = line(x), z = tb(u, .0052 * sk); return [put(x, y + .0075 * sk, z, 1, 1, u * .7, .1, 1, u * .5 + .5, 0), put(x, y + .0005 * sk, z + .0004, 1, 1, u * .7, 0, 1, u * .5 + .5, .6), put(x, y - (.0042 - .0014 * u * u) * sk, z - .0004, 1, 1, u * .7, -.2, 1, u * .5 + .5, 1)]; });
-  strip(u => { const x = X(u), y = line(x), z = tb(u, .0078 * sk); return [put(x, y + .0024 * sk, z, -1, 2, u * .7, .2, 1, u * .5 + .5, 1), put(x, y - .0012 * sk, z, -1, 2, u * .7, 0, 1, u * .5 + .5, .6), put(x, y - .01 * sk, z, -1, 2, u * .7, 0, 1, u * .5 + .5, 0)]; });
-  strip(u => { const x = xm + u * w * 1.04, y = line(x), z = zi(u) - .0035 - .024 * sk * Math.sqrt(1 - Math.min(1, u * u * .96)); return [put(x, y + .012 * sk, z, 1, 3, 0, 0, 1, u * .5 + .5, 0), put(x, y, z, 0, 3, 0, 0, 1, u * .5 + .5, .5), put(x, y - .014 * sk, z, -1, 3, 0, 0, 1, u * .5 + .5, 1)]; });
+  const zi = u => { const x = xm + u * w; return zl(x); }, X = u => xm + u * w * .97, tb = (u, zb) => lerp(F.zl[2], zi(u), .85) - zb - .004 * u * u - .009 * smooth(.62, 1, Math.abs(u)); // 이는 둥글게 뒤로 돌아가 입꼬리 안쪽 어둠으로 사라진다
+  strip(u => { const x = X(u), y = line(x), z = tb(u, .0052 * sk), b = .0042 - .0016 * u * u; return [0, .33, .66, 1].map(q => put(x, y + lerp(.0075, -b, q) * sk, z + (.0006 - .0014 * (q - .5) * (q - .5) * 4) * sk, 1, 1, u * .8, (.5 - q) * .35, 1, u * .5 + .5, q)); });
+  strip(u => { const x = X(u), y = line(x), z = tb(u, .0079 * sk); return [1, .66, .33, 0].map(q => put(x, y + lerp(-.01, .0026, q) * sk, z + (.0004 - .0012 * (q - .5) * (q - .5) * 4) * sk, -1, 2, u * .8, (q - .5) * .35, 1, u * .5 + .5, q)); });
+  strip(u => { const x = xm + u * w * 1.17, y = line(x), a = Math.abs(u) * 1.17, z = zi(u * 1.17) - .0055 - Math.max(0, a - .9) * .05 - .024 * sk * Math.sqrt(1 - Math.min(1, u * u)); return [put(x, y + .012 * sk, z, 1, 3, 0, 0, 1, u * .5 + .5, 0), put(x, y, z, 0, 3, 0, 0, 1, u * .5 + .5, .5), put(x, y - .014 * sk, z, -1, 3, 0, 0, 1, u * .5 + .5, 1)]; });
+  strip(u => { const x = xm + u * w * .6, y = line(x), h = 1 - u * u, z = F.zl[2] - .0125 * sk - .006 * u * u; return [put(x, y - .0125 * sk, z, -1, 4, u * .5, -.2, 1, u * .5 + .5, 1), put(x, y - (.0055 - .0045 * h) * sk, z - .0006, -1, 4, u * .6, .5, 1, u * .5 + .5, .72), put(x, y - (.004 - .0085 * h) * sk, z - .006, -1, 4, u * .5, 1, .6, u * .5 + .5, .4), put(x, y - (.003 - .0105 * h) * sk, z - .0115, -1, 4, u * .4, 1, .3, u * .5 + .5, 0)].reverse(); }); // 혀
   // 3. 점마다 얼마나 따라 움직이는지
   const n = side.length, M1 = new Int16Array(n * 4), M2 = new Int16Array(n * 4), T = v => Math.round(clamp(v, -1, 1) * 32767), ch = F.ch, zf = Math.min(F.ey[0][2], F.ey[1][2]), zm = F.zl[2], zh = zm - .088, W1 = w * 1000 / 24.5;
   for (let i = 0; i < n; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], u = uu(x), t = y - line(x), au = Math.abs(u), kd = kind[i], s = side[i] || (t > 0 ? 1 : -1); let j = 0, r = 0, wx = 0, cy = 0, bx = 0, bd = 0, bu = 0;
-    const fr = smooth(zf - .034, zf - .008, z), pf = au < 1 ? Math.pow(1 - u * u, .62) : 0;
-    if (kd) { j = kd === 3 ? (s < 0 ? 1 : s === 0 ? .5 : 0) : s < 0 ? 1 : 0; if (kd === 1) r = .35; if (kd === 2) j = .3 + .7 * pf; if (kd === 3) j *= .4 + .6 * pf; }
+    const fr = smooth(zf - .034, zf - .008, z), pf = au < 1 ? Math.pow(1 - u * u, .78) : 0;
+    if (kd) { j = kd === 3 ? (s < 0 ? 1 : s === 0 ? .5 : 0) : s < 0 ? 1 : 0; if (kd === 1) r = .35; if (kd === 2) j = .3 + .7 * pf; if (kd === 4) j = .62 + .3 * pf; if (kd === 3) j *= .4 + .6 * pf; }
     else {
       if (s < 0) { const lat = smooth(3.1, 1.15, au), near = smooth(0, .023 * sk, -t), neck = z < zm - .038 ? smooth(ch[1] - .07, ch[1] - .025, y) : 1; j = lerp(pf, 1, near) * lat * clamp((z - zh) / .072) * neck; }
-      if (t > 0 || side[i] > 0) r = fr * smooth(.024 * sk, .001, t) * (au < 1 ? .55 + .45 * Math.exp(-((au - .5) * (au - .5)) / .09) : smooth(1.45, 1, au) * .5) * (au < 1 ? Math.min(1, pf * 1.6) : smooth(1.45, 1, au) * .25);
+      if (s > 0) r = fr * smooth(.024 * sk, .001, t) * (au < 1 ? .55 + .45 * Math.exp(-((au - .5) * (au - .5)) / .09) : smooth(1.45, 1, au) * .5) * (au < 1 ? Math.min(1, pf * 1.6) : smooth(1.45, 1, au) * .25);
       for (const [q, k] of [[F.nw[0], 1], [F.nw[1], 1]]) r += fr * .55 * G_(x - q[0], y - q[1], .009, .01); for (const k of [-1, 1]) { const X_ = xm + k * w * 1.55, Y_ = line(xm + k * w) + .024 * sk, g = fr * G_(x - X_, y - Y_, .017, .015); r += g * .5; }
-      if (s < 0 || side[i] < 0) r -= fr * .3 * smooth(-.018 * sk, 0, t) * pf; // 아랫입술도 조금 내려가 아랫니가 보인다
+      if (s < 0) r -= fr * .3 * smooth(-.018 * sk, 0, t) * pf; // 아랫입술도 조금 내려가 아랫니가 보인다
       for (const k of [-1, 1]) { const X_ = xm + k * w, Y_ = line(X_), g = fr * G_(x - X_, y - Y_, .0135 * sk, .013 * sk); wx += k * g; cy += g; } wx *= .55 + .45 * Math.min(1, au);
       const [L, R] = F.bi, ey = F.ey; for (const [bi, bm, bo, e, k] of [[L, F.bm[0], F.bo[0], ey[0], 1], [R, F.bm[1], F.bo[1], ey[1], -1]]) { const m = smooth(e[1] + .0035, e[1] + .0125, y) * fr, gi = G_(x - bi[0], y - bi[1] - .002, .0125, .012) * m, gm = G_(x - bm[0], y - bm[1], .014, .011) * m, go = G_(x - bo[0], y - bo[1], .013, .011) * m; bx += k * (gi * .9 + gm * .4); bd += gi + gm * .55 - go * .25; bu += gi * .8 + gm + go * .7; }
     }
@@ -48,9 +49,17 @@ const FXS = {
   vp: 'attribute vec4 aX1,aX2;uniform vec4 uX,uB;uniform float uW1;varying vec3 vBp;varying float vKd;varying vec2 vMu;',
   vb: `
 vBp=position;vKd=aX2.w*32767./8000.;vMu=uv;{float s=uW1;transformed+=vec3(aX1.z*.0062*uX.z*s+aX2.x*.0036*uB.x,-aX1.x*.0235*uX.x*s+aX1.y*.0062*uX.y*s-aX1.w*.0062*uX.w*s-aX2.y*.0056*uB.x+aX2.z*.0058*uB.y,-aX1.x*.0065*uX.x*s+max(aX1.y,0.)*.0012*uX.y-abs(aX1.z)*.003*max(uX.z,0.));}`,
-  fp: 'uniform vec4 uX,uB,uMo,uNw,uBi;uniform vec2 uCh;varying vec3 vBp;varying float vKd;varying vec2 vMu;uniform sampler2D uNz;float gBd=0.;float sg_(vec2 p,vec2 a,vec2 b){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*t);}',
+  fp: 'uniform vec4 uX,uB,uMo,uNw,uBi;uniform vec2 uCh;varying vec3 vBp;varying float vKd;varying vec2 vMu;uniform sampler2D uNz;float gBd=0.,gTq=0.;float sg_(vec2 p,vec2 a,vec2 b){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*t);}',
   fm: `
-if(vKd>.5){float te=step(vKd,2.5),u=vMu.x*2.-1.,k=u*5.2,g=abs(fract(k)-.5);vec3 c=mix(vec3(.40,.35,.27),vec3(.56,.51,.42),vMu.y)*(.35+.65*smoothstep(.5,.40,g))*(1.-.55*u*u)*mix(.35,1.,smoothstep(.0,.7,vMu.y));if(vKd>1.5)c*=.8;vec3 dk=mix(vec3(.012,.004,.004),vec3(.085,.02,.018),smoothstep(.5,1.,vMu.y)*(1.-u*u));diffuseColor.rgb=mix(dk,c,te);gSk=0.;gEy=0.;}
+if(vKd>.5){float u=vMu.x*2.-1.,au=abs(u),y=vMu.y;vec3 dk=mix(vec3(.010,.003,.003),vec3(.05,.012,.011),smoothstep(.5,1.,y)*(1.-u*u));
+  if(vKd>3.5){float gr=exp(-u*u*60.)*.35;diffuseColor.rgb=mix(vec3(.022,.005,.005),vec3(.22,.060,.055),smoothstep(-.05,.75,y))*(1.-gr)*(1.-.45*u*u);}
+  else if(vKd>2.5)diffuseColor.rgb=dk;
+  else{float lo=step(1.5,vKd);vec3 A=mix(vec3(.225,.415,.605),vec3(.150,.305,.480),lo),B=mix(vec3(.770,.900,1.02),vec3(.655,.830,1.02),lo);float a=0.,b=A.x,L=mix(.985,.95,lo),R=.075,id=0.; // 앞니 둘은 크고, 옆니는 짧고, 송곳니는 뾰족하고, 어금니로 갈수록 좁아 보인다
+    if(au>A.x){a=A.x;b=A.y;L=mix(.915,.965,lo);R=.10;id=1.;}if(au>A.y){a=A.y;b=A.z;L=.985;R=.115;id=2.;}if(au>A.z){a=A.z;b=B.x;L=.90;R=.15;id=3.;}if(au>B.x){a=B.x;b=B.y;L=.87;R=.13;id=4.;}if(au>B.y){a=B.y;b=B.z;L=.85;R=.1;id=5.;}
+    float q=(au-(a+b)*.5)/((b-a)*.5),aq=abs(q),e=L-R*pow(aq,id==2.?1.9:3.6),w_=fwidth(y)*.9+.012,bite=smoothstep(e+w_,e-w_,y),gm=.17+.13*q*q,gu=smoothstep(gm+.03,gm-.03,y),ct=smoothstep(.80,1.,aq);
+    vec3 c=mix(vec3(.47,.375,.255),vec3(.60,.535,.435),smoothstep(.2,.7,y));c=mix(c,vec3(.50,.485,.455),smoothstep(e-.16,e,y)*.45);c*=(id==2.?vec3(.97,.93,.86):vec3(1.))*(.955+.045*sin(id*7.3+step(0.,u)*2.1));c*=1.-.50*ct*ct*smoothstep(1.02,.3,y)-.12*ct;
+    c=mix(c,vec3(.36,.105,.095)*(.75+.25*aq),gu);c*=(1.-.94*smoothstep(.42,.98,au))*mix(.42,1.,smoothstep(.02,.52,y))*mix(1.,.84,lo);
+    diffuseColor.rgb=mix(dk,c,bite);gTq=q*sign(u)*(1.-gu)*bite;}gSk=0.;gEy=0.;}
 else{float z_=smoothstep(uCh.x-.034,uCh.x-.016,vBp.z);vec2 p=vBp.xy;float ra=max(uX.y,uX.x*.6),dk=0.;
   for(int i=0;i<2;i++){float s=i==0?-1.:1.;vec2 nw=i==0?uNw.xy:uNw.zw,co=vec2(uMo.x+s*uMo.y*1.22,uMo.z-.002);nw+=vec2(s*.0035,.003);float d=sg_(p,nw,co);dk+=ra*.5*exp(-d*d/5.5e-6)*smoothstep(co.y-.004,co.y+.006,p.y);dk-=ra*.16*exp(-pow(d-.0045,2.)/7e-6);vec2 b=i==0?uBi.xy:uBi.zw;float x=p.x-b.x-s*(-.0022)+(p.y-b.y)*.12*s,yy=(p.y-b.y+.002)/.0095;dk+=uB.x*.55*exp(-x*x/1.7e-6)*exp(-yy*yy);}
   dk+=ra*.2*(.5+.5*sin((p.y-uBi.y)*1900.))*exp(-pow((p.x-uMo.x)/.0075,2.))*smoothstep(uBi.y-.019,uBi.y-.012,p.y)*smoothstep(uBi.y+.001,uBi.y-.005,p.y);
@@ -63,7 +72,7 @@ else{float z_=smoothstep(uCh.x-.034,uCh.x-.016,vBp.z);vec2 p=vBp.xy;float ra=max
     gBd=m*uB.z*z_;float di=smoothstep(.35,.75,n3)*uB.z*z_*.34;diffuseColor.rgb=mix(diffuseColor.rgb*(1.-di),vec3(.105,.006,.005)*(.7+.6*n2),gBd*.93);gSk*=1.-gBd;}
 }`,
   fn: `
-if(vKd>.5){metalnessFactor=0.;roughnessFactor=vKd<2.5?.38:.9;normal=normalize(vNormal);}roughnessFactor=mix(roughnessFactor,.28,gBd);`
+if(vKd>.5){metalnessFactor=0.;roughnessFactor=vKd<2.5?.34:vKd>3.5?.42:.95;normal=normalize(vNormal);if(vKd<2.5)normal=normalize(normal+normalize(cross(vec3(0.,1.,0.),normal))*gTq*gTq*gTq*.55);}roughnessFactor=mix(roughnessFactor,.28,gBd);`
 };
 
 // 장수의 표정: 싸움의 흐름에 따라 저절로 바뀌고, mood()로 잠시 정해 줄 수 있다
