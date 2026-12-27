@@ -50,16 +50,20 @@ function toonMat(o = {}, hook) {
   return m;
 }
 
+const _r = new V3(), TONE_ = { cl: .3, df: .1, ray: .5 };
 // 후처리: 번짐(bloom) + 방사 흐림 + 색 보정 + 먹 전환
 const post = (() => {
   const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)));
   quad.frustumCulled = false; const sc = new THREE.Scene(); sc.add(quad); const oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const vs = 'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
   const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
-  let A, B1, B2, W = 0, H = 0, bloomOn = true;
-  const bright = mk(`varying vec2 v;uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i==0||i==2?-1.:1.,i<2?-1.:1.)*px;vec3 s=min(texture2D(t,v+o).rgb,vec3(6.));c+=s*.25;}float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.0,1.7,l),1.);}`, { t: { value: null }, px: { value: new THREE.Vector2() } });
+  let A, B1, B2, E1, E2, RY, W = 0, H = 0, bloomOn = true;
+  const bright = mk(`varying vec2 v;uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i==0||i==2?-1.:1.,i<2?-1.:1.)*px;vec3 s=texture2D(t,v+o).rgb;float k=s.r+s.g+s.b;if(k>=0.&&k<1e4)c+=min(s,vec3(6.))*.25;}float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.0,1.7,l),1.);}`, { t: { value: null }, px: { value: new THREE.Vector2() } });
   const blur = mk(`varying vec2 v;uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.38).rgb+texture2D(t,v-d*1.38).rgb)*.316;c+=(texture2D(t,v+d*3.23).rgb+texture2D(t,v-d*3.23).rgb)*.0702;gl_FragColor=vec4(c,1.);}`, { t: { value: null }, d: { value: new THREE.Vector2() } });
-  const comp = mk(`varying vec2 v;uniform sampler2D t,b,nz;uniform float bl,rad,mono,dark,red,time,asp,sat,con,lbx,low;uniform vec2 ctr;uniform vec3 tint,lift;
+  const down = mk(`varying vec2 v;uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<16;i++){vec2 o=vec2(mod(float(i),4.)-1.5,floor(float(i)/4.)-1.5)*2.*px;vec3 q=texture2D(t,v+o).rgb;float k=q.r+q.g+q.b;if(k>=0.&&k<1e4)c+=min(q,vec3(3.));}gl_FragColor=vec4(c/16.,1.);}`, { t: { value: null }, px: { value: new THREE.Vector2() } });
+  // 하늘의 밝은 곳에서 화면으로 뻗는 빛줄기. 산과 깃발과 병사가 그 빛을 가른다
+  const rays = mk(`varying vec2 v;uniform sampler2D t;uniform vec2 s;uniform vec3 c;void main(){vec2 d=(s-v)*.82/14.,u=v;float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5),a=0.,w=1.,k=0.;u+=d*j;for(int i=0;i<14;i++){vec3 q=texture2D(t,clamp(u,vec2(.002),vec2(.998))).rgb;float l=dot(q,vec3(.3,.59,.11));a+=smoothstep(.34,1.15,l)*w*smoothstep(-.05,.1,1.-max(abs(u.x-.5),abs(u.y-.5))*2.+.06);k+=w;w*=.93;u+=d;}gl_FragColor=vec4(c*a/k,1.);}`, { t: { value: null }, s: { value: new THREE.Vector2(.5, .8) }, c: { value: new V3() } });
+  const comp = mk(`varying vec2 v;uniform sampler2D t,b,nz,e,ry;uniform float cl,df,rk_,xp;uniform vec3 wb,sh,hi;uniform float bl,rad,mono,dark,red,time,asp,sat,con,lbx,low;uniform vec2 ctr;uniform vec3 tint,lift;
     uniform vec2 px;uniform float aa,imp,ca;uniform vec4 shk;
     vec3 sq(vec2 u){vec3 c=texture2D(t,u).rgb;return c/(1.+max(c.r,max(c.g,c.b)));}
     float lu(vec3 c){return sqrt(dot(c,vec3(.3,.59,.11)));}
@@ -74,23 +78,24 @@ const post = (() => {
       if(rad>.002){c=vec3(0.);vec2 d=(ctr-u)*rad*smoothstep(.12,.62,length((ctr-u)*vec2(asp*.7,1.)));float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5);for(int i=0;i<7;i++){c+=texture2D(t,u+d*(float(i)+j)/7.).rgb;}c/=7.;}
       else c=aa>.5?AA(u):texture2D(t,u).rgb;
       if(ca>.0006){vec2 k=(u-shk.xy)*ca;c.r=mix(c.r,texture2D(t,u+k).r,.85);c.b=mix(c.b,texture2D(t,u-k).b,.85);}
+      if(cl>.001){vec3 f=texture2D(e,u).rgb;float a=dot(c,vec3(.3,.59,.11))+.012,g=dot(f,vec3(.3,.59,.11))+.012;c*=clamp(pow(a/g,cl),.74,1.4);c=mix(c,max(c,f),df);c+=texture2D(ry,u).rgb*rk_;}
       c+=texture2D(b,u).rgb*bl;
-      c*=tint;c=tm(c);
+      c*=tint*wb*xp;c=tm(c);{float w=smoothstep(.0,.42,dot(c,vec3(.3,.59,.11)));c*=mix(sh,hi,w);}
       float l=dot(c,vec3(.3,.59,.11));float rk=smoothstep(.06,.3,c.r-max(c.g,c.b));float ss=mix(sat,mix(.12,1.25,rk),low);c=mix(vec3(l),c,ss);c=mix(c,c*c*(3.-2.*c),con);c+=lift*(1.-l)*(1.-l);
       if(mono>.001){float n=texture2D(nz,v*vec2(asp,1.)*2.3).r;float k=smoothstep(.34,.40,l+(n-.5)*.22);float rd=smoothstep(.10,.22,c.r-max(c.g,c.b));vec3 ink=mix(vec3(.035,.03,.035),vec3(.95,.92,.86),k);ink=mix(ink,vec3(.78,.06,.04),rd);c=mix(c,ink,mono);}
       if(imp>.5){float n=texture2D(nz,v*vec2(asp,1.)*1.7).r,an=atan(cd.y,cd.x);float ln=texture2D(nz,vec2(an*1.9,.41)).r*.6+texture2D(nz,vec2(an*5.3,.77)).g*.5;float k=smoothstep(.1,.15,l+(n-.5)*.09);vec3 ink=mix(vec3(.93,.89,.82),vec3(.03,.015,.02),k);float rd=smoothstep(.06,.16,c.r-max(c.g,c.b));ink=mix(ink,vec3(.62,.03,.02),rd*k);float sl=smoothstep(.56,.64,ln+cl_*.16)*smoothstep(.24,.72,cl_);ink=mix(ink,vec3(.03,.015,.02),sl);c=mix(c,ink,.92);}
       vec2 q=(v-.5)*vec2(1.05,1.);float vg=dot(q,q);c*=1.-smoothstep(.05,.62,vg)*(.78+low*.3);c=mix(c,vec3(.55,.02,.0),red*smoothstep(.12,.5,vg));
       float gr=fract(sin(dot(gl_FragCoord.xy+fract(time)*91.7,vec2(12.9898,78.233)))*43758.5453)-.5;c+=gr*.012*(.22+l*1.6);c*=1.-dark;c*=step(lbx,v.y)*step(lbx,1.-v.y);c=max(c,vec3(0.));
       c=mix(c*12.92,1.055*pow(max(c,vec3(1e-4)),vec3(1./2.4))-.055,step(.0031308,c));gl_FragColor=vec4(c,1.);}`,
-    { t: { value: null }, b: { value: null }, nz: { value: noiseTex }, px: { value: new THREE.Vector2(1, 1) }, aa: { value: 1 }, bl: { value: .75 }, rad: { value: 0 }, mono: { value: 0 }, dark: { value: 0 }, red: { value: 0 }, time: { value: 0 }, asp: { value: 1.7 }, ctr: { value: new THREE.Vector2(.5, .5) }, tint: { value: new V3(1, 1, 1) }, lift: { value: new V3(0, 0, 0) }, sat: { value: .82 }, con: { value: .3 }, lbx: { value: 0 }, low: { value: 0 }, imp: { value: 0 }, ca: { value: 0 }, shk: { value: new THREE.Vector4(.5, .5, 0, 0) } });
+    { t: { value: null }, b: { value: null }, nz: { value: noiseTex }, px: { value: new THREE.Vector2(1, 1) }, e: { value: null }, ry: { value: null }, cl: { value: 0 }, df: { value: 0 }, rk_: { value: 0 }, xp: { value: 1 }, wb: { value: new V3(1, 1, 1) }, sh: { value: new V3(1, 1, 1) }, hi: { value: new V3(1, 1, 1) }, aa: { value: 1 }, bl: { value: .75 }, rad: { value: 0 }, mono: { value: 0 }, dark: { value: 0 }, red: { value: 0 }, time: { value: 0 }, asp: { value: 1.7 }, ctr: { value: new THREE.Vector2(.5, .5) }, tint: { value: new V3(1, 1, 1) }, lift: { value: new V3(0, 0, 0) }, sat: { value: .82 }, con: { value: .3 }, lbx: { value: 0 }, low: { value: 0 }, imp: { value: 0 }, ca: { value: 0 }, shk: { value: new THREE.Vector4(.5, .5, 0, 0) } });
   const pass = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); renderer.render(sc, oc); };
   return {
     u: comp.uniforms,
     size(w, h, ms, bloom) {
-      W = w; H = h; bloomOn = bloom; [A, B1, B2].forEach(r => r && r.dispose());
+      W = w; H = h; bloomOn = bloom; [A, B1, B2, E1, E2, RY].forEach(r => r && r.dispose());
       A = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: ms, depthBuffer: true });
       const o = { type: THREE.HalfFloatType, depthBuffer: false }, bw = Math.max(8, w >> 2), bh = Math.max(8, h >> 2);
-      B1 = new THREE.WebGLRenderTarget(bw, bh, o); B2 = new THREE.WebGLRenderTarget(bw, bh, o); comp.uniforms.asp.value = w / h; comp.uniforms.px.value.set(1 / w, 1 / h);
+      B1 = new THREE.WebGLRenderTarget(bw, bh, o); B2 = new THREE.WebGLRenderTarget(bw, bh, o); { const ew = Math.max(8, w >> 3), eh = Math.max(8, h >> 3); E1 = new THREE.WebGLRenderTarget(ew, eh, o); E2 = new THREE.WebGLRenderTarget(ew, eh, o); RY = new THREE.WebGLRenderTarget(ew, eh, o); } comp.uniforms.asp.value = w / h; comp.uniforms.px.value.set(1 / w, 1 / h);
     },
     warm() { renderer.setRenderTarget(A); try { renderer.compile(scene, camera); } catch (e) { } renderer.setRenderTarget(null); }, // 처음 나올 때 멈칫하지 않게 셰이더를 미리 만든다
     render() {
@@ -100,7 +105,12 @@ const post = (() => {
         bright.uniforms.t.value = A.texture; bright.uniforms.px.value.set(1 / W, 1 / H); pass(bright, B1);
         for (let i = 0; i < 2; i++) { const s = 1 + i * 1.6; blur.uniforms.t.value = B1.texture; blur.uniforms.d.value.set(s / (W >> 2), 0); pass(blur, B2); blur.uniforms.t.value = B2.texture; blur.uniforms.d.value.set(0, s / (H >> 2)); pass(blur, B1); }
       }
-      comp.uniforms.t.value = A.texture; comp.uniforms.b.value = B1.texture; comp.uniforms.bl.value = bloomOn ? .8 : 0; pass(comp, null);
+      const g = comp.uniforms; if (bloomOn) {
+        down.uniforms.t.value = A.texture; down.uniforms.px.value.set(1 / W, 1 / H); pass(down, E1); blur.uniforms.t.value = E1.texture; blur.uniforms.d.value.set(1.5 / (W >> 3), 0); pass(blur, E2); blur.uniforms.t.value = E2.texture; blur.uniforms.d.value.set(0, 1.5 / (H >> 3)); pass(blur, E1);
+        // 해가 있는 쪽을 볼 때만
+        const v = AIR.d, q = _r.set(v.x, v.y, v.z).transformDirection(camera.matrixWorldInverse), f = -q.z; let k = 0; if (f > .12) { const T = Math.tan(camera.fov * Math.PI / 360); rays.uniforms.s.value.set(.5 + q.x / f / T / camera.aspect * .5, .5 + q.y / f / T * .5); const s = rays.uniforms.s.value, o = Math.max(Math.abs(s.x - .5), Math.abs(s.y - .5)); k = TONE_.ray * Math.min(1, (f - .12) * 2.2) * Math.max(0, 1 - Math.max(0, o - .5) * .8); if (k > .01) { rays.uniforms.c.value.set(AIR.c.x, AIR.c.y, AIR.c.z); rays.uniforms.t.value = E1.texture; pass(rays, RY); } } g.rk_.value = k > .01 ? k : 0;
+      }
+      g.e.value = E1.texture; g.ry.value = RY.texture; g.cl.value = bloomOn ? TONE_.cl : 0; g.df.value = TONE_.df; comp.uniforms.t.value = A.texture; comp.uniforms.b.value = B1.texture; comp.uniforms.bl.value = bloomOn ? .8 : 0; pass(comp, null);
       renderer.shadowMap.autoUpdate = true;
     }
   };
