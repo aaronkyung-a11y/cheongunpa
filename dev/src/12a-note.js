@@ -26,7 +26,7 @@ const SLOT = {
 {
   const les = UI.lesson, line = UI.line, fin = UI.finish, sb = UI.startBattle, on = (e, d = '') => { e.style.animationDuration = d; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); };
   Object.assign(UI, {
-    toast(t, hot) { if (!t) return; const e = $('#toast'), u = hot || /!/.test(t); SLOT.put({ id: 't' + t, p: u ? 5 : 2, z: 1, d: Math.max(2100, Math.min(3400, 1300 + t.length * 62)), mn: 1500, w: u ? 2600 : 7000, on: () => { FIT1(e, t); e.style.opacity = 1; }, off: () => { e.style.opacity = 0; } }); },
+    toast(t, hot) { if (!t || G.on && G.over > 1) return; const e = $('#toast'), u = hot || /!/.test(t); SLOT.put({ id: 't' + t, p: u ? 5 : 2, z: 1, d: Math.max(2100, Math.min(3400, 1300 + t.length * 62)), mn: 1500, w: u ? 2600 : 7000, on: () => { FIT1(e, t); e.style.opacity = 1; }, off: () => { e.style.opacity = 0; } }); },
     big(t, h, sm) { const e = $('#big'); SLOT.put({ id: 'b' + t, p: 3, z: 2, d: sm ? 1900 : 2250, mn: sm ? 1200 : 1500, w: 5000, on: () => { e.classList.toggle('sm', !!sm); e.children[0].textContent = h; e.children[1].textContent = t; on(e); }, off: c => { if (c) fadeOut(e); e.classList.remove('on'); } }); },
     mile(n) { const e = $('#mil'); e.textContent = `${n}명 격파`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
     just() { this.crit('閃', '간파!', 0, 1); },

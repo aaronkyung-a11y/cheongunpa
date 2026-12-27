@@ -84,7 +84,7 @@ const DU = {
   },
   tick(dt, raw) {
     const q = G.duR; if (q) { q.t += dt; const f = q.f; if (isDead(f) || !G.foes.includes(f)) { this.end(); return; } q.bt += dt; const T = f.dsg > 2 ? .62 : .88; if (q.bt > T) { q.bt = 0; SFX.play('taiko', f.dsg > 2 ? .42 : .3, f.dsg > 2 ? .84 : .72, { gap: .1 }); } }
-    for (const f of G.foes) if (f.du6 && f.dsg > 1 && !isDead(f) && !(G.intro && G.intro.ph) && rnd() < dt * (f.dsg > 2 ? 26 : 12)) { const a = rnd() * TAU, r = rand(.2, .7); Parts.one(f.pos.x + Math.cos(a) * r, f.pos.y + rand(.1, 1.2), f.pos.z + Math.sin(a) * r, 0, rand(1.2, 2.8), 0, 0, rand(.1, .24), .6, col(f.dsg > 2 ? '#ff3a1a' : f.L.tint)); }
+    if (!(G.over > 1)) for (const f of G.foes) if (f.du6 && f.dsg > 1 && !isDead(f) && !(G.intro && G.intro.ph) && rnd() < dt * (f.dsg > 2 ? 26 : 12)) { const a = rnd() * TAU, r = rand(.2, .7); Parts.one(f.pos.x + Math.cos(a) * r, f.pos.y + rand(.1, 1.2), f.pos.z + Math.sin(a) * r, 0, rand(1.2, 2.8), 0, 0, rand(.1, .24), .6, col(f.dsg > 2 ? '#ff3a1a' : f.L.tint)); }
     if (G.fin) this.finTick(raw);
   },
   // ── 판단: 정한 때마다 무늬 하나를 편다 ──

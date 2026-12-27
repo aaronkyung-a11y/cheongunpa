@@ -19,7 +19,15 @@ const WALL = {
     } this.nf = 0; return hit;
   },
   // 곧장 갈 수 없으면 거쳐 갈 문 앞자리를 준다
-  route(x, z, tx, tz, tm = 1) { if (!W.segs.length || !this.hit(x, z, tx, tz)) return null; let b = null, bd = 1e9; for (const w of W.doors) { if (w[2] && (!w[2].open || w[2].ally && tm)) continue; const a = hyp(w[0] - x, w[1] - z); if (a < 1.6 || a > 90 || this.hit(x, z, w[0], w[1])) continue; const c = a + hyp(w[0] - tx, w[1] - tz) + (this.hit(w[0], w[1], tx, tz) ? 14 : 0); if (c < bd) { bd = c; b = w; } } return b; },
+  route(x, z, tx, tz, tm = 1) {
+    if (!W.segs.length || !this.hit(x, z, tx, tz)) return null; const D = W.doors, N = D.length, ok = w => !(w[2] && (!w[2].open || w[2].ally && tm)); if (!N) return null;
+    // 문 앞자리끼리 서로 보이는지는 문이 열리고 닫힐 때만 다시 잰다
+    let sg = ''; for (const w of D) sg += w[2] ? w[2].open ? 1 : 0 : 2; if (this.vk !== W.segs || this.vs !== sg) { this.vk = W.segs; this.vs = sg; const V = this.vis = new Float32Array(N * N); for (let a = 0; a < N; a++) for (let b = a + 1; b < N; b++) V[a * N + b] = V[b * N + a] = this.hit(D[a][0], D[a][1], D[b][0], D[b][1]) ? 0 : hyp(D[a][0] - D[b][0], D[a][1] - D[b][1]) + .1; }
+    // 목적지에서 거꾸로 번져 온다: 문을 여러 번 거쳐야 하는 길도 찾는다
+    const V = this.vis, C = this.ct || (this.ct = new Float32Array(64)), F = this.cf || (this.cf = new Uint8Array(64)); let any = 0; for (let i = 0; i < N; i++) { F[i] = 0; const w = D[i]; C[i] = ok(w) && !this.hit(w[0], w[1], tx, tz) ? (any = 1, hyp(w[0] - tx, w[1] - tz)) : 1e9; }
+    if (any) for (let k = 0; k < N; k++) { let m = -1, mv = 1e8; for (let i = 0; i < N; i++) if (!F[i] && C[i] < mv) { mv = C[i]; m = i; } if (m < 0) break; F[m] = 1; for (let i = 0; i < N; i++) { const v = V[m * N + i]; if (v && !F[i] && ok(D[i]) && mv + v < C[i]) C[i] = mv + v; } }
+    let b = null, bd = 1e9; for (let i = 0; i < N; i++) { const w = D[i]; if (!ok(w)) continue; const a = hyp(w[0] - x, w[1] - z); if (a < 1.1 || a > 90 || this.hit(x, z, w[0], w[1])) continue; const c = a + (any ? C[i] : hyp(w[0] - tx, w[1] - tz) + 14); if (c < bd) { bd = c; b = w; } } return b;
+  },
   // 한 사람 몫: 가끔만 다시 찾는다
   way(o, x, z, tx, tz, d) { if (!W.segs.length) return null; o.wt = (o.wt || 0) - d; if (o.wt <= 0 || o.wk !== W.segs) { o.wk = W.segs; o.wt = rand(.35, .6); o.wp = this.route(x, z, tx, tz, o.team ?? o.tm ?? 1); } const w = o.wp; if (w && hyp(w[0] - x, w[1] - z) < 1.3) { o.wt = 0; } return w; },
   // 달리는 말: 앞이 막히면 트인 쪽으로 고개를 돌린다. 돌았으면 1

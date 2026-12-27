@@ -32,7 +32,7 @@ const TV = {
   wallF(k) { if (!W.wf) return; const s = k ? this.foe : this.ally, m = flagMat(s.col, FCH[s.id]); W.wf.forEach(f => f.material = m); SFX.play('ram', .8, .6); SFX.slam(1.2); },
   // 승부를 가르지 않고 끝나는 싸움
   truce(id) {
-    if (this.over) return; const f = this.foes.find(f => this.net ? f.nid === id : f.boss && !isDead(f)), T = this.cp.trc || ['승부가 나지 않았다', '和']; if (f) { DU.clear(f); if (f.ride) f.unhorse(); f.free(); f.next = null; f.inv = 99; f.kn = 1; f.gd = f.op = 0; f.hp = Math.max(f.hp, f.maxhp * .04); f.ai.t = 99; } DU.end(); this.fin = null; this.over = 2; this.cs_ = null; this.oT = 0; this.slow = 0; this.final = 1; this.hs = .22; MUS.stop(); UI.bars(1); SFX.gong(1.1); SFX.boom(1); UI.big(T[0], T[1]); setTimeout(() => this.won && this.hide(1), 2600);
+    if (this.over) return; const f = this.foes.find(f => this.net ? f.nid === id : f.boss && !isDead(f)), T = this.cp.trc || ['승부가 나지 않았다', '和']; if (f) { DU.clear(f); if (f.ride) f.unhorse(); f.free(); f.next = null; f.inv = 99; f.kn = 1; f.gd = f.op = 0; f.hp = Math.max(f.hp, f.maxhp * .04); f.ai.t = 99; } DU.end(); this.fin = null; this.over = 2; this.cs_ = null; this.oT = 0; this.slow = 0; this.final = 1; this.hs = .22; MUS.stop(); UI.bars(1); SFX.gong(1.1); SFX.boom(1); UI.big(T[0], T[1]);
   },
   // 물러나는 적장
   gone(id) { const f = this.foes.find(f => this.net ? f.nid === id : f.id === id); if (!f) return; FX.dust(f.pos.x, f.pos.z, 40, 1.4, 6); f.st = 'gone'; f.rig.group.visible = false; f.tag && f.tag.remove(); f.tr.forEach(t => t.m.visible = false); this.foes = this.foes.filter(o => o !== f); this.dead = (this.dead || []).concat(f); if (this.tgt === f) this.tgt = null; SFX.neigh(null); },
@@ -51,7 +51,7 @@ Object.assign(G, {
   gset(x, z, tag) { this.gl = x == null ? null : { x, z, own: 1, tag }; },
   // 조연의 말: n_장.mp3 의 여덟째 줄부터
   sayN(i, L, t) { const f = 'n_' + this.ch.id, d = (VOX[f] || [])[i]; UI.line(L.ko, t[0], (d ? d[1] : 2) + .7, t[1], L.tint); VO.clip(f, i, { rev: .5 }); },
-  sayF(k, at = 0) { const F = this.ch && this.ch.foe, i = F ? F.findIndex(q => q[0] === k) : -1; if (i < 0 || this.evd['sx' + k] || this.cp.nf && this.cp.nf.includes(k)) return false; const id = k.replace(/\d$/, ''), W_ = WHO[id], L = W_ ? { ko: W_[0], tint: W_[1] } : LOOK(id); setTimeout(() => { if (this.on) this.sayN(8 + i, L, F[i].slice(1)); }, at * 1000); return true; },
+  sayF(k, at = 0) { const F = this.ch && this.ch.foe, i = F ? F.findIndex(q => q[0] === k) : -1; if (i < 0 || this.evd['sx' + k] || this.cp.nf && this.cp.nf.includes(k)) return false; const id = k.replace(/\d$/, ''), W_ = WHO[id], L = W_ ? { ko: W_[0], tint: W_[1] } : LOOK(id); LATER(at, () => { if (this.on) this.sayN(8 + i, L, F[i].slice(1)); }); return true; },
   sayX(k, at = 0) { const F = this.ch.foe, i = F.findIndex(q => q[0] === k); if (i < 0) return; this.evd['sx' + k] = 1; const id = k.replace(/\d$/, ''), W_ = WHO[id], L = W_ ? { ko: W_[0], tint: W_[1] } : LOOK(id), go = () => { if (!this.on) return; this.sayN(8 + i, L, F[i].slice(1)); if (this.net && !this.guest) this.pEv(['nx', 8 + i, W_ ? W_[0] : id, F[i][1], F[i][2], L.tint]); }; at ? FX.after(at, go) : go(); },
   // 달려오는 우리 장수(둘이 할 때는 병사만 온다)
   join_(id, t) { if (this.net) { const q = CAM.yaw + PI; this.squad(0, this.P.pos.x + Math.sin(q) * 12, this.P.pos.z + Math.cos(q) * 12, 14, { r: 4, hur: 1, ban: 1 }); UI.big(`${LOOK(id).ko}의 군사가 왔다`, '援'); SFX.horn(null, .9); } else this.mateJoin(id); t && this.at_(1.4, () => UI.toast(t)); },
