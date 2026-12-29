@@ -116,7 +116,7 @@ const post = (() => {
   };
 })();
 
-const Q = { dpr: 1, res: 1, shadows: true, bloom: true, soldiers: 1, level: store.get('q', window.matchMedia && matchMedia('(pointer:coarse)').matches && ((navigator.hardwareConcurrency || 8) <= 6 || (navigator.deviceMemory || 8) <= 4) ? 1 : 2) }; { const a = store.get('qa', null); if (a && store.get('q', null) == null) { Q.level = a.l; Q.res = a.r; } } // 지난번에 맞춰 둔 화질에서 시작한다
+const Q = { dpr: 1, res: 1, shadows: true, bloom: true, soldiers: 1, level: store.get('q2', 2) }; // 고른 적이 없으면 늘 가장 높은 화질로 시작한다
 const VIEW = { w: 1280, h: 720, rot: false };
 function applyQuality() { U.dt.value = Q.level ? 1 : 0;
   const L = Q.level, dp = Math.min(window.devicePixelRatio || 1, [1.25, 1.6, 2][L]);

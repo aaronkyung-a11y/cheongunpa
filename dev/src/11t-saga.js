@@ -50,7 +50,7 @@ Object.assign(G, {
   once_(k) { if (this.evd[k]) return false; this.evd[k] = 1; return true; },
   gset(x, z, tag) { this.gl = x == null ? null : { x, z, own: 1, tag }; },
   // 조연의 말: n_장.mp3 의 여덟째 줄부터
-  sayN(i, L, t) { const f = 'n_' + this.ch.id, d = (VOX[f] || [])[i]; UI.line(L.ko, t[0], (d ? d[1] : 2) + .7, t[1], L.tint); VO.clip(f, i, { rev: .5 }); },
+  sayN(i, L, t) { const f = 'n_' + this.ch.id, d = (VOX[f] || [])[i]; UI.line(L.ko, t[0], (d ? d[1] : 2) + .7, t[1], L.tint); VO.clip(f, i, { rev: .5, rt: L.id ? VO.rate(L.id) : 1 }); },
   sayF(k, at = 0) { const F = this.ch && this.ch.foe, i = F ? F.findIndex(q => q[0] === k) : -1; if (i < 0 || this.evd['sx' + k] || this.cp.nf && this.cp.nf.includes(k)) return false; const id = k.replace(/\d$/, ''), W_ = WHO[id], L = W_ ? { ko: W_[0], tint: W_[1] } : LOOK(id); LATER(at, () => { if (this.on) this.sayN(8 + i, L, F[i].slice(1)); }); return true; },
   sayX(k, at = 0) { const F = this.ch.foe, i = F.findIndex(q => q[0] === k); if (i < 0) return; this.evd['sx' + k] = 1; const id = k.replace(/\d$/, ''), W_ = WHO[id], L = W_ ? { ko: W_[0], tint: W_[1] } : LOOK(id), go = () => { if (!this.on) return; this.sayN(8 + i, L, F[i].slice(1)); if (this.net && !this.guest) this.pEv(['nx', 8 + i, W_ ? W_[0] : id, F[i][1], F[i][2], L.tint]); }; at ? FX.after(at, go) : go(); },
   // 달려오는 우리 장수(둘이 할 때는 병사만 온다)

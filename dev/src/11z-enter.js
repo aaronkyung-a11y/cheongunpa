@@ -126,7 +126,7 @@ const EN_OF = {
 {
   const POOL = { pole: 'whirl guard drag raise beckon rush leap turnback'.split(' '), sword: 'rest wipe draw beckon rush turnback raise leap'.split(' '), dual: 'clash rush beckon leap'.split(' '), fan: ['breeze'] };
   // 달려오는 길이 막혀 있거나 성 위라면 걸어서 나온다
-  const clear = (f, d) => { if (W.cs || W.segs.length && WALL.hit(f.pos.x, f.pos.z, f.pos.x - Math.sin(f.yaw) * d, f.pos.z - Math.cos(f.yaw) * d)) return false; const x = f.pos.x - Math.sin(f.yaw) * d, z = f.pos.z - Math.cos(f.yaw) * d; if (hyp(x, z) > W.R - 1.5) return false; return !W.cols.some(c => { const dx = c[0] - f.pos.x, dz = c[1] - f.pos.z, u = -(dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw)); return u > -1.5 && u < d + 1 && Math.abs(dx * Math.cos(f.yaw) - dz * Math.sin(f.yaw)) < c[2] + .7; }); };
+  const clear = (f, d) => { if (W.cs || W.segs.length && WALL.hit(f.pos.x, f.pos.z, f.pos.x - Math.sin(f.yaw) * d, f.pos.z - Math.cos(f.yaw) * d)) return false; const x = f.pos.x - Math.sin(f.yaw) * d, z = f.pos.z - Math.cos(f.yaw) * d; if (hyp(x, z) > W.R - 1.5) return false; for (let i = 0; i < 5; i++) if (Math.abs(W.up(lerp(f.pos.x, x, i / 4 * 1.2 - .2), lerp(f.pos.z, z, i / 4 * 1.2 - .2)) - W.up(f.pos.x, f.pos.z)) > .6) return false; return !W.cols.some(c => { const dx = c[0] - f.pos.x, dz = c[1] - f.pos.z, u = -(dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw)); return u > -1.5 && u < d + 1 && Math.abs(dx * Math.cos(f.yaw) - dz * Math.sin(f.yaw)) < c[2] + .7; }); };
   EN.pick = (f, solo) => {
     const s = f.L.style, own = (EN_OF[f.id] || '').split(' ').filter(k => EN[k] && EN[k][s]), B = POOL[s] || POOL.sword; let L = own.length ? own : [0, 3, 5].map(q => B[([...f.id].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) + q) % B.length]); if (EN.force) L = [EN.force];
     L = L.filter(k => EN[k][s] && (k === 'ride' ? !f.ride && HORSE.ok && !solo && clear(f, 16) : !EN[k][s].back || !solo && clear(f, EN[k][s].back + .5))); if (!L.length) L = [B.find(k => EN[k][s] && !EN[k][s].back)]; if (solo) return EN[L[0]][s];
@@ -151,8 +151,7 @@ const EN_OF = {
   };
 }
 // 등장 카메라: 동작의 박자에 맞춰 화면을 끊는다
-function enterCam(I, shot_, dt) {
-  const lv = W.cs && !G.intro && G.P ? G.P.lv0 || 0 : 0, shot = lv ? (x, y, z, a, b, c, ...r) => shot_(x, y - lv, z, a, b - lv, c, ...r) : shot_;
+function enterCam(I, shot, dt) {
   const f = I.f, e = I.en, t = I.t, C = e.cut; let i = 0; while (i + 1 < C.length && C[i + 1][0] <= t) i++; const t1 = i + 1 < C.length ? C[i + 1][0] : I.d, u = clamp((t - C[i][0]) / Math.max(.1, t1 - C[i][0])), k = smooth(0, 1, u), n = C[i][1], h = f.rig.h, x = f.pos.x, z = f.pos.z, g = f.pos.y, yy = f.ride ? 0 : Math.max(0, f.P[K.yy]);
   if (I.cx !== i) { I.cx = i; I.hp = null; I.gx = x; I.gz = z; } const cs = camSide(I, x, z, f.yaw, .5, -.1, 3.6, 2.6), sd = cs < -.5 ? -1 : 1, off = cs === 0 || cs === -1 ? 0 : cs - (cs < -.5 ? -1 : 0);
   const at = (a, D, y, ly, fov, s = .42, rz = 0) => shot(x + Math.sin(a) * D, g + y, z + Math.cos(a) * D, x - Math.cos(a) * s, g + ly, z + Math.sin(a) * s, fov, rz * sd), Y = f.yaw + off;

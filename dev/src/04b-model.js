@@ -14,11 +14,12 @@ async function loadHead(m, k, j, g, n = 0) {
   } catch (e) { m.h = null; if (n < 8) setTimeout(() => MD[k] === m && loadHead(m, k, j, g, n + 1), 3000 + n * 4000); }
 }
 function refitAll(k) { for (const A of ACTORS) if (A.L.model === k) A.refit(); }
+const BODY = { zhugey: 'zhuge' }; // 얼굴만 다른 사람은 몸을 함께 쓴다
 function loadModel(k) {
   if (!k) return Promise.resolve(null); const m = MD[k] || (MD[k] = { k }); m.used = performance.now(); if (m.p) return m.p;
   return m.p = (async () => {
     try {
-      const [j, c, n, r] = await Promise.all([getJ(`m/${k}.json`), loadTex(`m/${k}.webp`, 1), loadTex(`m/${k}_n.webp`).catch(() => null), loadTex(`m/${k}_m.webp`).catch(() => null)]);
+      const q = BODY[k] || k, [j, c, n, r] = await Promise.all([getJ(`m/${q}.json`), loadTex(`m/${q}.webp`, 1), loadTex(`m/${q}_n.webp`).catch(() => null), loadTex(`m/${q}_m.webp`).catch(() => null)]);
       const g = new THREE.BufferGeometry(), p = new Int16Array(B64(j.p)), P = new Float32Array(p.length); for (let i = 0; i < p.length; i++)P[i] = p[i] / 32767 * 2.2;
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(B64(j.nr)), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(B64(j.uv)), 2, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(B64(j.j)), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(B64(j.w)), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(B64(j.i)), 1));
       if (j.hb) await loadHead(m, k, j, g);

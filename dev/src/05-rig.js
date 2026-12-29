@@ -7,7 +7,7 @@ const STY = {
   pole: { idle: { hy: -.11, tw: -30, ln: 8, wy: 20, wp: 15, gx: -.3, gy: -.2, gz: .06, lm: 1, sl: .44, lx: .33, lv: -.12, lz: .12, flx: .13, flz: .27, frx: -.2, frz: -.24, frp: 6, hw: 10 }, auto(a, p) { return [-.1 + .3 * Math.sin(a), -.13 + .24 * Math.sin(p), .12 + .25 * Math.cos(a)]; }, lm: 1 },
   sword: { idle: { hy: -.1, tw: -26, ln: 8, wy: -14, wp: 38, gx: -.24, gy: -.26, gz: .22, lm: 0, lx: .22, lv: -.14, lz: .24, flx: .14, flz: .26, frx: -.19, frz: -.22, frp: 6, hw: 10 }, auto(a, p) { return [-.15 + .36 * Math.sin(a), -.06 + .3 * Math.sin(p), .13 + .32 * Math.cos(a)]; }, lm: 0 },
   dual: { idle: { hy: -.08, tw: -12, ln: 9, wy: -30, wp: 34, gx: -.3, gy: -.22, gz: .2, lm: 2, ly: 34, lp: 12, lx: .28, lv: -.24, lz: .26, flx: .13, flz: .18, frx: -.15, frz: -.2 }, auto(a, p) { return [-.14 + .36 * Math.sin(a), -.06 + .3 * Math.sin(p), .13 + .32 * Math.cos(a)]; }, lm: 2 },
-  fan: { idle: { hy: -.02, tw: -10, ln: 0, wy: 16, wp: 62, gx: -.13, gy: -.12, gz: .24, lm: 0, lx: .2, lv: -.34, lz: -.12, flx: .1, flz: .07, frx: -.12, frz: -.08 }, auto(a, p) { return [-.12 + .34 * Math.sin(a), -.04 + .34 * Math.sin(p), .13 + .3 * Math.cos(a)]; }, lm: 0 }
+  fan: { idle: { hy: -.02, tw: -10, ln: 0, wy: -20, wp: 52, gx: -.24, gy: -.22, gz: .25, lm: 0, lx: .2, lv: -.34, lz: -.12, flx: .1, flz: .07, frx: -.12, frz: -.08 }, auto(a, p) { return [-.12 + .34 * Math.sin(a), -.04 + .34 * Math.sin(p), .13 + .3 * Math.cos(a)]; }, lm: 0 }
 };
 for (const k in STY) STY[k].P = mkPose(STY[k].idle);
 
@@ -75,7 +75,7 @@ class Rig {
     this.tip = new V3(); this.mid = new V3(); this.tipL = new V3(); this.midL = new V3();
   }
   // 내 장수의 옷은 가까이서 봐도 선명한 큰 그림으로 바꾼다(한 번에 한 명만 들고 있는다)
-  sharp() { const k = this.L.model, H = Rig.big; if (!this.hi || !this.hm || Q.level < 1 || window.__NOBIG) return; const use = t => { if (this.mats[0].map) this.mats[0].map = t; }; if (H.k === k && H.t) return use(H.t); H.k = k; const old = H.t; H.t = null; loadTex(`m/${k}_2.webp`, 1).then(t => { if (H.k !== k) return t.dispose(); t.anisotropy = 8; H.t = t; use(t); setTimeout(() => old && old.dispose(), 3000); }).catch(() => { }); }
+  sharp() { const k = this.L.model, H = Rig.big; if (!this.hi || !this.hm || Q.level < 1 || window.__NOBIG) return; const use = t => { if (this.mats[0].map) this.mats[0].map = t; }; if (H.k === k && H.t) return use(H.t); H.k = k; const old = H.t; H.t = null; loadTex(`m/${BODY[k] || k}_2.webp`, 1).then(t => { if (H.k !== k) return t.dispose(); t.anisotropy = 8; H.t = t; use(t); setTimeout(() => old && old.dispose(), 3000); }).catch(() => { }); }
   // 가까우면 정밀 머리, 멀면 몸에 붙은 가벼운 머리
   head(near) { if (!this.hm || this.hn === near) return; this.hn = near; this.hm.visible = !!near; this.bm.geometry = near ? this.hi.h.body : this.hi.geo; const b = this.hi.h.body, n = b.ixN || (b.ixN = b.index), f = this.hi.geo.index; if (!this.bm.shH) { this.bm.shH = 1; this.bm.onBeforeShadow = () => { if (this.bm.geometry === b) b.index = f; }; this.bm.onAfterShadow = () => { b.index = n; }; } }
   // 몸통까지만 푼다(무기 궤적을 촘촘히 뽑을 때도 쓴다)

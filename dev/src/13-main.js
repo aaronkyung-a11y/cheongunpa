@@ -15,14 +15,16 @@ function frame(dt, skip) {
 }
 function loop(t) {
   requestAnimationFrame(loop); if (!BULK.ok && t - lastT < 45) return; const raw = (t - lastT) / 1000; lastT = t; if (raw <= 0 || document.hidden) return; const dt = Math.min(raw, .05); frame(dt);
-  // 느린 기기에서는 해상도부터 조금씩 낮추고, 그래도 느리면 한 단계 내린다. 내려도 그대로면 기기가 정한 속도이므로 되돌린다.
+  // 끊김이 이어지는지 2초마다 살핀다
   if (!paused && Q.auto !== 0 && CAM.mode === 'play') { fT += raw; fN++; if (fT > 2.2) { const fps = fN / fT; fT = fN = 0; tune(fps); } } else fT = fN = 0;
 }
-const TUNE = { was: 0, tries: 0, prev: null, cap: 0, slow: 0 };
+const TUNE = { tries: 0, prev: null, cap: 0, slow: 0 };
+// 늘 가장 높은 화질로 시작한다. 싸움이 눈에 띄게 끊길 때만 해상도를 조금 낮추고, 저장하지 않으므로 다음에 켜면 다시 가장 높은 화질이다.
 function tune(fps) {
-  const T = TUNE; if (T.prev) { const p = T.prev; T.prev = null; if (fps < p.fps * 1.07) { if (++T.tries >= 2) { Q.res = p.res; if (Q.level !== p.level) Q.level = p.level; Q.res = Math.max(.8, Q.res); applyQuality(); store.set('qa', { l: Q.level, r: Q.res }); T.cap = 1; return; } } else T.tries = 0; }
-  if (T.cap) { if (fps < 21 && ++T.slow >= 3) { T.cap = T.slow = 0; T.tries = 0; } return; }
-  if (fps < 41) { if (++T.slow < 2) return; T.slow = 0; const p = { fps, res: Q.res, level: Q.level }; if (Q.res > .82) Q.res = Math.max(.8, Q.res - (fps < 28 ? .2 : .1)); else if (Q.level > 0) { Q.level--; Q.res = 1; } else return; T.prev = p; applyQuality(); store.set('qa', { l: Q.level, r: Q.res }); } else T.slow = 0;
+  const T = TUNE; if (T.prev) { const p = T.prev; T.prev = null; if (fps < p.fps * 1.07) { if (++T.tries >= 2) { Q.res = p.res; if (Q.level !== p.level) Q.level = p.level; applyQuality(); T.cap = 1; return; } } else T.tries = 0; }
+  if (T.cap) { if (fps < 16 && ++T.slow >= 4) { T.cap = T.slow = 0; T.tries = 0; } return; }
+  const lim = Q.res > .82 ? 30 : Q.level > 1 ? 24 : 18; if (fps >= lim) { T.slow = 0; return; } if (++T.slow < 3) return; T.slow = 0; const p = { fps, res: Q.res, level: Q.level };
+  if (Q.res > .82) Q.res = Math.max(.8, Q.res - .1); else if (Q.level > 0) { Q.level--; Q.res = 1; } else return; T.prev = p; applyQuality();
 }
 applyQuality(); setupUI(); MENU.enter(); UI.scr('title'); window.__cgp = 1; window.__TEST ? THUMB.go() : setTimeout(() => THUMB.go(), 1500); frame(.016); $('#load').classList.add('off');
 // 첫 화면: 다 받을 때까지 '눌러서 시작' 대신 얼마나 받았는지 보여 준다
