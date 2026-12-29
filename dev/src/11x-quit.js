@@ -54,7 +54,7 @@ Object.assign(G, {
   G.end = function () { this.bt_ = (this.bt_ || 0) + 1; clearTimeout(UI.lT); $('#sub').classList.remove('on'); return en.call(this); };
   G.begin = function (...a) {
     for (const k of Object.keys(this)) if (!G_BASE.has(k) && !KEEP.has(k)) { const v = this[k], t = typeof v; if (v === null || t === 'number' || t === 'string' || t === 'boolean') delete this[k]; }
-    this.f3 = this.gOff = this.trc_ = null; this.sq = []; this.hidden = 0; { const h = $('#hud'); h.style.opacity = ''; h.classList.remove('fin', 'kr', 'kg', 'kb', 'kc'); } READ.key = ''; return bg.apply(this, a); };
+    this.f3 = this.gOff = this.trc_ = this.fl_ = this.wi_ = null; this.sq = []; this.hidden = 0; { const h = $('#hud'); h.style.opacity = ''; h.classList.remove('fin', 'kr', 'kg', 'kb', 'kc'); } READ.key = ''; return bg.apply(this, a); };
   // 총대장은 마지막 일격에 멀리 날아가 떨어진다(이긴 장면에서 내 앞에 서 있지 않게)
   const od = G.onDown, et = G.endTick; G.onDown = function (A, o) { const w = this.over, r = od.call(this, A, o); if (!w && this.over === 2 && A.boss) { const q = hyp(A.kx, A.kz) || 1, k = 17 / q; A.fall = 'back'; A.kx *= k; A.kz *= k; A.vy = 5; } return r; };
   G.endTick = function (raw) { const w = this.won, r = et.call(this, raw); if (!w && this.won) this.quitPose(); return r; };

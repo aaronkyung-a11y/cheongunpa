@@ -1,7 +1,7 @@
 // ───────────────────────── 12b. 이야기 장면·연표·군영 화면 ─────────────────────────
-const ORDER = ['guangzong', 'hulao', 'changan', 'wancheng', 'xiaopei', 'xiapi', 'baima', 'changban', 'chibi', 'tongguan', 'ruxu', 'hefei', 'maicheng', 'wuzhang'];
+const ORDER = ERA4.flatMap(e => e[1]);
 // 작은 그림들은 한 장에 모아 받아서 잘라 쓴다
-const THUMB = { p: null, go() { return this.p = this.p || Promise.all([['b/th_ch.webp', TRK.yi.L.map(i => CHS[i].id), 150, 222, 12], ['b/th_st.webp', ORDER, 448, 252, 7]].map(async ([u, K, w, h, R]) => { try { const im = await again(u, v => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = v; })); for (let i = 0; i < K.length; i++) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, i % R * w, (i / R | 0) * h, w, h, 0, 0, w, h); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); if (b) document.documentElement.style.setProperty('--t-' + K[i], `url(${URL.createObjectURL(b)})`); } } catch (e) { } })); } };
+const THUMB = { p: null, go() { return this.p = this.p || Promise.all([['b/th_ch.webp', TRK.yi.L.map(i => CHS[i].id), 150, 222, 12], ['b/th_st.webp', ORDER, 336, 189, 8]].map(async ([u, K, w, h, R]) => { try { const im = await again(u, v => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = v; })); for (let i = 0; i < K.length; i++) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, i % R * w, (i / R | 0) * h, w, h, 0, 0, w, h); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); if (b) document.documentElement.style.setProperty('--t-' + K[i], `url(${URL.createObjectURL(b)})`); } } catch (e) { } })); } };
 const STORY = {
   tok: 0, tap: null,
   // 그림 위로 해설이 흐른다. 누르면 다음 줄, 건너뛰기를 누르면 끝

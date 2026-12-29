@@ -13,6 +13,7 @@ const EN = {};
   const plant = A => { const [x, z] = A.at(.2, -.45); FX.dust(x, z, 14, .4, 3); FX.sparks(x, .12, z, 10, '#ffcf8a', 6); SFX.slam(.7, A); G.shake(.3); };
   const whoosh = k => A => SFX.swing(k, A), clang = k => A => SFX.play('zing', .7 * SFX.v(A), k);
   const add = (k, sty, o) => { for (const s of [].concat(sty)) { const m = compile({ sp: 1, d: o.d, k: o.k(s), f: o.f || [], m: o.m || [], tr: o.tr }, s); m.en = 1; (EN[k] || (EN[k] = {}))[s] = { ...o, m, k: null, id: k }; } };
+  EN.h = { HIP, SLUNG, WIDE, FWD, NEAR, A0, walk, step, heels, slam, plant, whoosh, clang };
   const hand = (s, a, b) => s === 'dual' ? a : b;
   // ── 날을 땅에 끌며 걸어온다 ──
   add('drag', ['pole', 'sword'], {
@@ -79,7 +80,7 @@ const EN = {};
   });
   // ── 칼을 땅에 꽂고 두 손으로 짚은 채 눈을 감고 있다가 고개를 든다 ──
   add('rest', 'sword', {
-    d: 2.9, k: () => [[.2, { ...A0, ...WIDE, wy: 0, wp: 118, gx: -.1, gy: .4, gz: .2, lx: .1, lv: .34, lz: .24, tw: 0, ln: -8, hy: 0 }], [.4, { wp: -87, gx: -.05, gy: -.26, gz: .38, lx: .06, lv: -.23, lz: .39, ln: 13, hy: -.16, hp: 14 }], [.8, { ln: 1, hy: -.04, gy: -.22, lv: -.19, hp: 18 }], [1.45, { hp: 19 }], [1.85, { hp: -9, ln: -3 }], [2.9, { ln: -4 }]],
+    d: 2.9, k: EN.h.rest = () => [[.2, { ...A0, ...WIDE, wy: 0, wp: 118, gx: -.1, gy: .4, gz: .2, lx: .1, lv: .34, lz: .24, tw: 0, ln: -8, hy: 0 }], [.4, { wp: -87, gx: -.05, gy: -.26, gz: .38, lx: .06, lv: -.23, lz: .39, ln: 13, hy: -.16, hp: 14 }], [.8, { ln: 1, hy: -.04, gy: -.22, lv: -.19, hp: 18 }], [1.45, { hp: 19 }], [1.85, { hp: -9, ln: -3 }], [2.9, { ln: -4 }]],
     f: [[.24, whoosh(1.2)], [.4, slam(1.8, .9)]], cut: [[0, 'low'], [.95, 'face'], [2.05, 'hero']], mood: [[0, 'grit'], [.6, 'calm'], [1.75, 'glare']]
   });
   // ── 바람처럼 달려와 땅을 긁으며 멈춘다 ──
@@ -158,6 +159,7 @@ function enterCam(I, shot, dt) {
   if (n === 'full') return at(Y + sd * lerp(.52, .36, k), lerp(3.9, 3.35, k) * h, .5, .98 * h, 42, .55, -.02);
   if (n === 'hero') return at(Y + sd * lerp(.4, .54, k), lerp(3, 2.6, k) * h, .38, 1.16 * h, 42, .5, -.05);
   if (n === 'low') return at(Y + sd * lerp(.62, .44, k), lerp(3.5, 3, k) * h, .26, 1.02 * h, 46, .45, .05);
+  if (n === 'end') return at(Y + sd * lerp(.7, .56, k), lerp(3.1, 2.75, k) * h, .42, .52 * h, 42, .3, .02);
   if (n === 'up') return at(Y + sd * lerp(.2, .34, k), lerp(2.3, 2, k) * h, .7, 1.42 * h, 44, .34, -.04);
   if (n === 'sky') return at(Y + sd * .4, 4.7 * h, .32, lerp(1.1, .9, k) * h + yy * .62, 54, .4, .05);
   if (n === 'over') { const E = f.rig.B[BN.head].matrixWorld.elements, D = lerp(1.75, 1.5, k) * h, a = f.yaw - lerp(.98, .82, k); return shot(x + Math.sin(a) * D, E[13] + .02, z + Math.cos(a) * D, x - Math.cos(a) * .16, E[13] - .02, z + Math.sin(a) * .16, 34, .02 * sd); }

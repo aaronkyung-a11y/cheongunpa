@@ -24,6 +24,8 @@ const SLOT = {
   clear() { this.q.length = 0; this.lock = 0; this.end(1); }
 };
 {
+  // 총대장이 쓰러지면, 줄 서 있던 앞선 글자는 버리고 그 소식부터 띄운다
+  const dn = UI.down; UI.down = function (f) { if (f.boss) { SLOT.q = SLOT.q.filter(o => o.p !== 3); if (SLOT.c && SLOT.c.p === 3) SLOT.end(1); } return dn.call(this, f); };
   const les = UI.lesson, line = UI.line, fin = UI.finish, sb = UI.startBattle, on = (e, d = '') => { e.style.animationDuration = d; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); };
   Object.assign(UI, {
     toast(t, hot) { if (!t || G.on && G.over > 1) return; const e = $('#toast'), u = hot || /!/.test(t); SLOT.put({ id: 't' + t, p: u ? 5 : 2, z: 1, d: Math.max(2100, Math.min(3400, 1300 + t.length * 62)), mn: 1500, w: u ? 2600 : 7000, on: () => { FIT1(e, t); e.style.opacity = 1; }, off: () => { e.style.opacity = 0; } }); },
