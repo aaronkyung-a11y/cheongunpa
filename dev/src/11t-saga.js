@@ -45,7 +45,7 @@ Object.assign(G, {
   talk_(ev, ...a) { const T = this.ch && TALE[this.ch.id]; if (ev === 'begin') { this.talk_('both0'); if (this.guest) return false; } if (!T || !T[ev] || this.guest && ev !== 'both' && ev !== 'both0') return false; return T[ev].apply(this, a) !== false; },
   // 보이는 일을 두 화면에 함께 벌인다
   tv(n, ...a) { TV[n].apply(this, a); if (this.net && !this.guest) this.pEv(['tv', n, ...a.map(v => typeof v === 'number' ? f2(v) : v)]); },
-  at_(t, fn) { FX.after(t, () => { if (this.on && !this.over) this.wx_(fn); }); },
+  at_(t, fn) { if (this.hold_) { this.hold_.push([t, fn]); return; } FX.after(t, () => { if (this.on && !this.over) this.wx_(fn); }); },
   kos_() { return this.ko + (this.net && this.net.R ? this.net.R.ko || 0 : 0); }, // 둘이 벤 수
   once_(k) { if (this.evd[k]) return false; this.evd[k] = 1; return true; },
   gset(x, z, tag) { this.gl = x == null ? null : { x, z, own: 1, tag }; },
