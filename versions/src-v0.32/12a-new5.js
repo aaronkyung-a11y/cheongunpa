@@ -1,0 +1,6 @@
+// ───────────────────────── 12a. 새 장수 다섯의 표: 말·무기 이름·짝·기술 설명 ─────────────────────────
+Object.assign(STEED, { liubei: ['#cfc4b2', .1, '적로'], caocao: ['#1c1a1d', .35, '절영'], huangzhong: ['#a5743c', .75, '황표마'], zhouyu: ['#e4dccf', .1, '백마'], simayi: ['#26242c', .5, '흑마'] });
+Object.assign(WNAME, { liubei: ['쌍검', '자웅일대검'], caocao: ['장검', '의천검'], huangzhong: ['대궁', '만석궁'], zhouyu: ['장검', '고정도'], simayi: ['흑우선', '낭고선'] });
+Object.assign(MATE, { liubei: ['guanyu', 'zhangfei', 'zhaoyun', 'huangzhong', 'zhuge'], caocao: ['xiahou', 'dianwei', 'zhangliao', 'simayi'], huangzhong: ['liubei', 'zhaoyun', 'machao', 'zhuge'], zhouyu: ['sun', 'ganning', 'zhuge'], simayi: ['caocao', 'zhangliao', 'xiahou'] });
+MATE.guanyu = ['zhangfei', 'liubei', 'zhaoyun', 'machao']; MATE.zhangfei = ['guanyu', 'liubei', 'zhaoyun', 'machao']; MATE.sun.splice(1, 0, 'zhouyu'); MATE.ganning.splice(1, 0, 'zhouyu'); MATE.zhuge.push('huangzhong'); MATE.dianwei.splice(1, 0, 'caocao'); MATE.xiahou.push('caocao');
+Object.assign(SKD, { liubei: ['군기를 세워 아군을 낫게 한다', '두 마리 용이 얽혀 앞을 휩쓴다', '관우와 장비를 불러 셋이 함께 친다'], caocao: ['호표기가 옆으로 늘어서 짓밟는다', '단칼에 긋고, 한 박자 뒤 모두 베인다', '화살과 기병, 의천검이 쏟아진다'], huangzhong: ['화살 한 대가 전장을 꿰뚫는다', '칼을 휘두르며 힘을 되찾는다', '산에서 뛰어내려 땅을 둘로 가른다'], zhouyu: ['불의 벽이 바람을 타고 나아간다', '춤추며 적 사이를 누빈다', '세 갈래 불기둥이 전장을 태운다'], simayi: ['어둠이 적을 끌어모아 터진다', '보랏빛 벼락이 적을 타고 옮아간다', '검은 해가 모두를 삼킨다'] });

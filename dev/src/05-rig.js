@@ -173,7 +173,10 @@ class Rig {
     if (dt > 0) { const ox = o.p.x, oy = o.p.y, oz = o.p.z; o.v.multiplyScalar(Math.exp(-dt * 5)); o.v.y -= 16 * dt; o.v.x += U.wind.value * .5 * dt * Math.sin(U.time.value * 2.3 + s); o.p.addScaledVector(o.v, dt); _g9.subVectors(o.p, w).normalize(); if (_g9.y > -.86) { const m = hyp(_g9.x, _g9.z) || 1; _g9.set(_g9.x / m * .51, -.86, _g9.z / m * .51); } o.p.copy(w).addScaledVector(_g9, L); o.v.set((o.p.x - ox) / dt, (o.p.y - oy) / dt, (o.p.z - oz) / dt); const k = o.v.length(); if (k > 9) o.v.multiplyScalar(9 / k); }
     _g9.subVectors(w, o.p).normalize(); M.decompose(_a, _q, _b); _g9.applyQuaternion(_q.invert()); q[b].setFromUnitVectors(UP, _g9).multiply(_q2.setFromAxisAngle(UP, o.ph)); t[b].copy(pv);
   }
-  sim(dt) {
+  // 자세가 단번에 바뀌는 장면(컷인·등장·승리)에서는 머리카락과 끈을 새 자세에 맞춰 먼저 가라앉힌다. 안 그러면 얼굴 위를 휩쓸고 지나간다
+  settle() { this.stl = 1; this.cape && (this.cape.stl = 1); }
+  sim(dt) { if (this.stl) { this.stl = 0; for (const c of this.chains) c.init = false; for (let i = 0; i < 16; i++) this.sim_(.03); } this.sim_(dt); }
+  sim_(dt) {
     const w = U.wind.value, T = U.time.value, ch = _d.set(0, .02, -.01).applyMatrix4(this.B[2].matrixWorld), cx = ch.x, cy = ch.y, cz = ch.z;
     for (const c of this.chains) {
       const bm = this.B[c.bone].matrixWorld, bi = this.sk.boneInverses[c.bone]; _m.multiplyMatrices(bm, bi); const am = this._am || (this._am = new M4()); am.copy(_m); const aq = this._aq || (this._aq = new Quat()); _m.decompose(_a, aq, _b);
@@ -184,6 +187,7 @@ class Rig {
         p.addScaledVector(v, dt); _a.copy(c.rest[i]).applyMatrix4(am); p.lerp(_a, k * (1 - .5 * i / c.n));
         if (c.stiff < 11) { const dx = p.x - cx, dy = (p.y - cy) * .55, dz = p.z - cz, d = hyp(dx, dy, dz), R = (c.rr || .185) * this.h * (this.L.build || 1); if (d < R && d > 1e-3) { const f = R / d; p.x = cx + dx * f; p.z = cz + dz * f; } }
         if (c.back) { const e = this.B[2].matrixWorld.elements, l = hyp(e[8], e[9], e[10]) || 1, f = ((p.x - c.p[0].x) * e[8] + (p.y - c.p[0].y) * e[9] + (p.z - c.p[0].z) * e[10]) / l + .02; if (f > 0) { p.x -= e[8] / l * f; p.y -= e[9] / l * f; p.z -= e[10] / l * f; } }
+        if (c.hb ?? (c.hb = c.bone === BN.head && c.stiff < 11 && c.rest.every(q => q.z <= c.rest[0].z + .012))) { const e = bm.elements, l = hyp(e[8], e[9], e[10]) || 1, f = ((p.x - c.p[0].x) * e[8] + (p.y - c.p[0].y) * e[9] + (p.z - c.p[0].z) * e[10]) / l + Math.min(i, 2) * .016 * this.h; if (f > 0) { p.x -= e[8] / l * f; p.y -= e[9] / l * f; p.z -= e[10] / l * f; } } // 머리 뒤에 단 끈은 얼굴 앞으로 넘어오지 않는다
         _b.subVectors(p, c.p[i - 1]); const L = c.len[i - 1] * this.h; p.copy(c.p[i - 1]).addScaledVector(_b.normalize(), L); if (dt > 0) { v.set((p.x - ox) / dt, (p.y - oy) / dt, (p.z - oz) / dt); const sp = v.length(); if (sp > 14) v.multiplyScalar(14 / sp); }
       }
       for (let i = 0; i < c.n; i++) { _a.subVectors(c.rest[i + 1], c.rest[i]).normalize().applyQuaternion(aq); _b.subVectors(c.p[i + 1], c.p[i]).normalize(); _q.setFromUnitVectors(_a, _b).multiply(aq); this.B[c.i0 + i].matrixWorld.compose(c.p[i], _q, _c.set(this.h, this.h, this.h)); }
@@ -208,7 +212,8 @@ class Cape {
     this.p = new Float32Array(n * 3); this.o = new Float32Array(n * 3); this.len = (L.cape.len || 1.18) * (L.h || 1); this.wd = (rig.hi ? rig.d.sx * 2.5 : .5 * (L.build || 1)) * (L.h || 1); this.init = false;
   }
   pin(i, out) { const u = i / (this.W - 1) * 2 - 1, L = this.rig.L.build || 1; const d = this.rig.d; if (this.rig.hi) return out.set(u * d.sx * .98, d.sy + .03 - u * u * .03, -d.bk - .015 + u * u * .05 + Math.cos(i * 2.5) * .016).applyMatrix4(this.rig.B[2].matrixWorld); return out.set(u * .2 * L, .165 - u * u * .012, -.112 * L - (1 - u * u) * .02 + Math.cos(i * 2.5) * .016).applyMatrix4(this.rig.B[2].matrixWorld); }
-  step(dt) {
+  step(dt) { if (this.stl) { this.stl = 0; this.init = false; for (let i = 0; i < 12; i++) this.step_(.03); } this.step_(dt); }
+  step_(dt) {
     const { W, H, p, o } = this, n = W * H, wd = this.wd, L = this.len / (H - 1), v = _a, T = U.time.value, wn = U.wind.value; this.pin(0, _b); if (!this.init || hyp(_b.x - p[0], _b.y - p[1], _b.z - p[2]) > 3) { for (let j = 0; j < H; j++)for (let i = 0; i < W; i++) { this.pin(i, v); const k = (j * W + i) * 3; p[k] = o[k] = v.x; p[k + 1] = o[k + 1] = v.y - j * L * .96; p[k + 2] = o[k + 2] = v.z; } this.init = true; }
     const yaw = this.rig.yaw, bx = -Math.sin(yaw), bz = -Math.cos(yaw), dd = .975;
     if (dt > 0) for (let j = 1; j < H; j++)for (let i = 0; i < W; i++) { const k = (j * W + i) * 3, g = noise1(T * 1.3 + i * .21 + j * .13) * .8 + .45, f = j / H; let vx = (p[k] - o[k]) * dd, vy = (p[k + 1] - o[k + 1]) * dd, vz = (p[k + 2] - o[k + 2]) * dd; const m = hyp(vx, vy, vz), mx = 16 * dt; if (m > mx) { vx *= mx / m; vy *= mx / m; vz *= mx / m; } o[k] = p[k]; o[k + 1] = p[k + 1]; o[k + 2] = p[k + 2]; p[k] += vx + (bx * 3.4 + wn * 5.5 * g) * dt * dt * f * 1.4; p[k + 1] += vy - 10.5 * dt * dt; p[k + 2] += vz + (bz * 3.4 + wn * 2.6 * Math.sin(T * 2.3 + i * .6)) * dt * dt * f * 1.4; }
