@@ -6,10 +6,15 @@ const STORY = {
   tok: 0, tap: null,
   // 그림 위로 해설이 흐른다. 누르면 다음 줄, 건너뛰기를 누르면 끝
   async run(img, file, L, o = {}) {
-    const tk = ++this.tok, e = $('#st'), bg = e.querySelector('.bg'), zh = e.querySelector('.zh'), p = e.querySelector('p'), tx = e.querySelector('.tx'), hd = e.querySelector('.hdr'); this.end = 0; zh.textContent = p.textContent = ''; tx.classList.remove('on'); hd.classList.remove('on'); PIC.set(bg, `b/s_${img}.webp`, CHI(img) >= 0 ? `var(--t-${img})` : ''); bg.classList.remove('mov'); void bg.offsetWidth; bg.classList.add('mov'); bg.classList.toggle('rv', !!o.rv); UI.scr('st'); MUS.play('title'); if (AU.ctx) VO.load(file);
+    const tk = ++this.tok, e = $('#st'), bg = e.querySelector('.bg'), zh = e.querySelector('.zh'), p = e.querySelector('p'), tx = e.querySelector('.tx'), hd = e.querySelector('.hdr'); this.end = 0; zh.textContent = p.textContent = ''; tx.classList.remove('on'); hd.classList.remove('on'); PIC.set(bg, `b/s_${img}.webp`, CHI(img) >= 0 ? `var(--t-${img})` : ''); this.film(bg, img); bg.classList.remove('mov'); void bg.offsetWidth; bg.classList.add('mov'); bg.classList.toggle('rv', !!o.rv); UI.scr('st'); MUS.play('title'); if (AU.ctx) VO.load(file);
     const wait = s => new Promise(r => { const t = setTimeout(done, s * 1000); function done() { clearTimeout(t); STORY.tap = null; r(); } STORY.tap = done; }); await wait(o.head ? .5 : .9); if (o.head && !this.end) { hd.children[0].textContent = o.head[0]; hd.children[1].textContent = o.head[1]; hd.children[2].textContent = o.head[2]; hd.classList.add('on'); SFX.gong(.8); await wait(3); hd.classList.remove('on'); await wait(.5); }
     for (const [i, z, k] of L) { if (this.end || tk !== this.tok) break; FIT.set(zh, z, 1); FIT.set(p, k); tx.classList.remove('on'); void tx.offsetWidth; tx.classList.add('on'); const d = VOX[file] ? VOX[file][i][1] : 3; let ok = 0; if (SFX.ready && AU.on) ok = await Promise.race([VO.clip(file, i, { rev: .55, dk: .5 }), new Promise(r => setTimeout(() => r(0), 2500))]); if (this.end) break; await wait(ok ? ok + .55 : Math.max(2.8, k.length * .13)); }
-    VO.hush(); tx.classList.remove('on'); await wait(.35); if (tk === this.tok) this.tap = null;
+    VO.hush(); tx.classList.remove('on'); await wait(.35); if (tk === this.tok) { this.tap = null; setTimeout(() => tk === this.tok && this.film(bg), 2500); }
+  },
+  // 이름난 장면은 그림이 살아 움직인다(b/v_이름.mp4). 첫 장면과 끝 장면이 같은 그림이라 이어서 되풀이된다. 못 받으면 그림 그대로
+  film(bg, img) {
+    const o = bg.querySelector('video'); if (o) { o.pause(); o.remove(); URL.revokeObjectURL(o.src); } const u = `b/v_${img}.mp4`, tk = this.tok; if (!img || !FP[u]) return;
+    STORE.get(u).then(b => { if (tk !== this.tok || this.end) return; const v = document.createElement('video'); v.muted = v.loop = v.playsInline = v.autoplay = true; for (const a of ['muted', 'playsinline']) v.setAttribute(a, ''); v.onplaying = () => v.classList.add('on'); v.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); bg.append(v); const p = v.play(); p && p.catch(() => 0); }).catch(() => 0);
   },
   skip() { this.end = 1; VO.hush(); this.tap && this.tap(); },
   L: (c, k) => k === 'pro' ? c.pro.map((l, i) => [i, l[0], l[1]]) : c.epi.map((l, i) => [i + 3, l[0], l[1]])

@@ -53,5 +53,10 @@ const KIT = (() => {
     const ix = lo > 1 ? (kit.cut && s.icv || s.iv) : lo ? (kit.cut && s.icl || s.il) : (kit.cut && s.ic || s.ix), I = new Uint16Array(ix.count + b.ix.length); I.set(ix.array); for (let i = 0; i < b.ix.length; i++) I[ix.count + i] = b.ix[i] + N0; const sx = lo > 1 ? ix : lo ? (kit.cut && s.icv || s.iv || ix) : (kit.cut && s.icl || s.il || ix), S = new Uint16Array(sx.count + b.ix.length); S.set(sx.array); S.set(I.subarray(ix.count), sx.count); return cache[id] = { A: o, ix: new THREE.BufferAttribute(I, 1), ixS: new THREE.BufferAttribute(S, 1) };
   };
   const cl = (a, d) => { const c = C(a ? a[0] : d); return new THREE.Vector4(c.r, c.g, c.b, a ? a[1] : 0); };
-  return { K, of, build, uni: kit => ({ uHl: { value: cl(kit && kit.hl, '#fff') }, uAr: { value: cl(kit && kit.ar, '#fff') }, uPt: { value: cl(kit && kit.pt, '#fff') } }) };
+  // 진영마다 칠한 옷 그림판(왼쪽 보병, 오른쪽 중갑병): 밝기 둘, 쇠 비율 둘
+  const DR = { huang: [.8, 1, .05, .2], wei: [1.15, .95, .28, .32], shu: [1.5, 1.4, .1, .2], wu: [.85, .95, .1, .2], dong: [1.35, 1.25, .03, .28], lv: [1.5, 1.4, .25, .3], zhang: [.8, .85, .3, .32], yuan: [.76, .8, .32, .35], xl: [.5, .75, .03, .2], man: [.95, .9, .1, .12] }, blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); blank.needsUpdate = true;
+  const nm = kit => Object.keys(K).find(n => K[n] === kit);
+  const dress = kit => { const u = uni(kit), n = nm(kit); return kit.dr = kit.dr || loadTex(`m/kt_${n}.webp`, 1).then(t => { renderer.initTexture(t); u.uKt.value = t; u.uKo.value = 1; }).catch(() => { kit.dr = null; }); };
+  const uni = kit => { if (kit && kit.un) return kit.un; const d = DR[nm(kit)] || [1, 1, 1, 1], o = { uKt: { value: blank }, uKo: { value: 0 }, uKp: { value: new THREE.Vector4(...d) }, uHl: { value: cl(kit && kit.hl, '#fff') }, uAr: { value: cl(kit && kit.ar, '#fff') }, uPt: { value: cl(kit && kit.pt, '#fff') } }; if (kit) kit.un = o; return o; };
+  return { K, of, build, dress, uni };
 })();

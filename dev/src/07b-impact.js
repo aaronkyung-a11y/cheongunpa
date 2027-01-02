@@ -10,7 +10,7 @@ const Bursts = (() => {
     vec3 o=mix(c,c2,smoothstep(.34,.0,r))*ray*k*(1.05+big*.35)+c2*core*(1.-big*.25)+c*hal*(.5-big*.15);gl_FragColor=vec4(o,clamp(ray*k*.25+core*.35,0.,1.));if(o.r+o.g+o.b<.006)discard;}` })); m.visible = false; m.frustumCulled = false; m.renderOrder = 31; G_.add(m); pool.push(m);
   } let k = 0; return { g: G_, get() { for (let i = 0; i < 16; i++) { const m = pool[(k + i) % 16]; if (!m.visible) { k = (k + i + 1) % 16; m.visible = true; return m; } } return null; } };
 })();
-FX.burst = (x, y, z, s, c = '#ff9a4a', c2 = '#fff6e0', d = .2, big = 0) => { const m = Bursts.get(); if (!m) return; const u = m.material.uniforms; m.position.set(x, y, z); u.s.value = s; u.c.value.set(c); u.c2.value.set(c2); u.sd.value = rnd(); u.big.value = big; return FX.run(d, t => u.t.value = t, () => m.visible = false); };
+FX.burst = (x, y, z, s, c = '#ff9a4a', c2 = '#fff6e0', d = .2, big = 0) => { const m = Bursts.get(); if (!m) return; const u = m.material.uniforms; m.position.set(x, y, z); u.s.value = s; u.c.value.set(c); u.c2.value.set(c2); u.sd.value = rnd(); u.big.value = big; if (FXT.on.value) { u.c.value.multiplyScalar(.62); u.c2.value.multiplyScalar(.7); FX.clash(x, y, z, s * (big ? .95 : .8), c, d * 1.5); } return FX.run(d, t => u.t.value = t, () => m.visible = false); };
 // ── 갑옷 조각·투구·부러진 칼: 땅에 튀고 구른다 ──
 const Debris = (() => {
   const plate = (() => { const g = new THREE.BoxGeometry(.15, .2, .018, 3, 2, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, p.getZ(i) - x * x * 3.2 + (y < 0 ? -.012 : 0)); if (y < -.05) p.setX(i, x * .78); } g.computeVertexNormals(); return g; })();

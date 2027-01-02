@@ -44,5 +44,5 @@
 - `index.html` 게임 화면(만들어진 파일), `sw.js` 오프라인 저장, `manifest.webmanifest` 앱 정보
 - `a/` 소리 · `b/` 그림과 하늘 · `m/` 3D 모델 · `lib/` three.js r172(MIT)
 - 외전, 협동 필살기, 결전, 공성, 이야기의 새 장(v0.17부터)의 해설과 대사는 공개 음성 모델 ZipVoice로 만든 합성 음성
-- `dev/` 소스와 만드는 도구. 고치면 `build.py` → `build_pwa.py`
+- `dev/` 소스와 만드는 도구. 고치면 `dev/mk.py art <폴더>`(아티팩트판)와 `dev/mk.py pwa`(앱 주소판). `dev/art/`는 병사 옷·효과·땅 그림을 만드는 도구. `build.py`·`build_pwa.py`는 원본 작업 폴더가 있어야 돈다
 - `versions/` 버전별 소스와 화면, `CHANGELOG.md` 변경 기록
