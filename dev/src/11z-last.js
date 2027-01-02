@@ -1,13 +1,19 @@
 // ───────────────────────── 11z. 마지막 모습 ─────────────────────────
 // 적장은 저마다 다르게 쓰러지고, 내 장수는 저마다 다르게 이기고 진다
-const FALLT = { back: .44, kneel: 2.22 }, LAST = { last: [] };
+const LAST = { last: [] };
+// 어느 순간에 힘이 빠져 제 몸무게로 무너지는가, 그때 어깨·골반·다리를 미는 빠르기 [앞, 위, 왼쪽]
+const REL = {
+  back: { t: .07, fly: 1, lie: 'up', sh: [-1.1, .5, .3], hip: [.2, .2, 0], leg: [1.2, .6, 0], tone: 0, hold: .1, g0: .3 }, kneel: { t: 1.72, sh: [1.1, 0, .2], hip: [.5, 0, 0], tone: .15 },
+  spin: { t: 1.28, lie: 'up', sh: [-1.3, .1, -.3], hip: [-.4, 0, 0], tone: .2, turn: .4 }, reel: { t: 1.82, lie: 'up', sh: [-1.5, .1, .2], hip: [-.9, 0, 0], tone: .5, hold: .3, g0: .26 }, prop: { t: 3.06, sh: [.45, 0, 1], hip: [.2, 0, .4], tone: .3, hold: .34, turn: .95, g0: .2 }, stand: { t: 3, sh: [1.1, 0, .1], hip: [.5, 0, 0], tone: .55, hold: .2, g0: .28 },
+  reach: { t: 1.68, va: 0, sh: [1.4, 0, 0], hip: [.6, 0, 0], tone: .15 }, laugh: { t: 1.9, lie: 'up', va: 1, sh: [-1.5, .1, -.2], hip: [-.8, 0, 0], tone: .5, hold: .24, g0: .26 }, clutch: { t: 1.84, va: 1, sh: [.6, 0, .8], hip: [.3, 0, .3], tone: .25, turn: .75, g0: .18 }, swoon: { t: 1.76, lie: 'up', va: 0, sh: [-.6, 0, .6], tone: .2, hold: .3, turn: .6 }
+};
 {
   const { HIP, SLUNG, WIDE, FWD, NEAR, A0, whoosh, clang, plant } = EN.h, B = { lm: 0, sl: 0, spin: 0, rl: 0, hw: 0, hx: 0, hz: 0 }, HIT = { ...B, hy: -.1, hz: -.05, ln: -18, rl: 5, tw: 28, hp: -18, pit: 0, yy: 0, wy: -84, wp: 4, gx: -.5, gy: 0, gz: .12, ly: 84, lp: 0, lx: .46, lv: .06, lz: .2, flx: .15, flz: .24, fly: .03, flp: 0, frx: -.18, frz: -.26, fry: 0, frp: 12 };
   const ONE = { flx: .16, flz: .3, fly: 0, flp: 0, frx: -.15, frz: -.37, fry: .02, frp: 60 }, TWO = { flx: .13, flz: -.32, fly: .03, flp: 60, frx: -.13, frz: -.35, fry: .03, frp: 60 };
   // 땅에 누운 자세: 등을 대고, 배를 대고
   const UPW = [{ pit: -86, yy: LIE(-86, .24), hz: 0, hy: -.05, ln: 0, rl: 0, hp: 4, tw: 6, wy: -90, wp: 22, gx: -.55, gy: .04, gz: -.06, ly: 90, lp: 16, lx: .53, lv: .18, lz: -.08, flx: .15, flz: .16, fly: .06, flp: 30, frx: -.22, frz: .26, fry: .26, frp: 6 }, { pit: -90, yy: LIE(-90), hw: 32, flz: .02, fly: .02 }],
     DNW = [{ pit: 82, yy: LIE(82, .22), hz: 0, hy: -.1, ln: 4, rl: 0, hp: -12, tw: 0, wy: -84, wp: 30, gx: -.42, gy: .2, gz: .14, ly: 84, lp: 30, lx: .38, lv: .24, lz: .14, flx: .13, flz: -.04, fly: 0, flp: 60, frx: -.16, frz: -.1, fry: .06, frp: 62 }, { pit: 89, yy: LIE(89, .17), hw: 44, hp: -5, gz: .1, lz: .1, frz: -.16, fry: .14 }];
-  const falls = (k, T, f) => { for (const s of ['pole', 'sword']) { const L = f(s === 'pole'); FALLS[k + (s === 'pole' ? '' : '_')] = compile({ sp: 1, d: L[L.length - 1][0], k: L }, 'pole'); FALLT[k + (s === 'pole' ? '' : '_')] = T; } };
+  const falls = (k, T, f) => { for (const s of ['pole', 'sword']) { const L = f(s === 'pole'); FALLS[k + (s === 'pole' ? '' : '_')] = compile({ sp: 1, d: L[L.length - 1][0], k: L }, 'pole'); } };
   const stick = p => p ? { wy: 4, wp: 86, gx: -.2, gy: .04, gz: .36, lx: .06, lv: -.06, lz: .36 } : { wy: 0, wp: -82, gx: -.08, gy: -.1, gz: .4, ly: 0, lp: -80, lx: .1, lv: -.1, lz: .4 };
   // 맞은 힘에 몸이 돌아가며 무너진다
   falls('spin', 1.98, () => [[.1, { ...HIT, spin: 60, tw: 50 }], [.34, { spin: 190, hz: 0, hy: -.14, ln: 14, tw: 20, hp: 10, rl: 0, gy: .1, lv: .14, flz: -.2, frz: .25, fly: .06, frp: 0 }], [.64, { spin: 300, hy: -.28, ln: 22, hp: 18, gy: -.2, lv: -.2, fly: 0 }], [.92, { spin: 330, ...ONE, hy: -.46, ln: 26, hp: 22, tw: 4 }], [1.25, { hy: -.48, ln: 8, hp: -12 }], [1.66, { pit: -42, yy: LIE(-42, .1), hy: -.3, ln: -8, hp: -14 }], [1.96, UPW[0]], [2.2, UPW[1]]]);
@@ -39,14 +45,14 @@ const FALLT = { back: .44, kneel: 2.22 }, LAST = { last: [] };
     const st = k === 'prop' || k === 'stand', P = G.P, y = Math.atan2(P.pos.x - f.pos.x, P.pos.z - f.pos.z), D = hyp(P.pos.x - f.pos.x, P.pos.z - f.pos.z); f.yaw = y; EN.room(f);
     // 내 장수를 비켜 옆에서 본다: 막힌 것이 적은 쪽
     const cost = s => { let n = 0; for (let i = 0; i < 3; i++) { const a = y + s * (.8 + i * .3), x = f.pos.x + Math.sin(a) * 3, z = f.pos.z + Math.cos(a) * 3; for (const C of [W.cols, W.pol]) for (const c of C) if (hyp(c[0] - x, c[1] - z) < c[2] + .7) n++; n += Math.max(0, W.up(x, z) - W.up(f.pos.x, f.pos.z) - .3); } return n; }, sd = cost(1) <= cost(-1) ? 1 : -1;
-    const d = st ? 2.75 : FALLT[f.fall] + .55; G.fl_ = { f, t: 0, d, raw: 0, cs: sd > 0 ? .75 : -1.75, D, en: { d, cut: st ? [[0, 'low'], [1.0, 'face'], [1.95, 'end']] : k === 'spin' || k === 'back' ? [[0, 'hero'], [.8, 'end']] : k === 'swoon' ? [[0, 'full'], [1.14, 'face'], [1.76, 'end']] : [[0, 'hero'], [.62, k === 'reach' ? 'low' : 'face'], [1.72, 'end']] } };
+    const T = REL[k].t, d = st ? 2.75 : T + 1.35; G.fl_ = { f, t: 0, d, raw: 0, cs: sd > 0 ? .75 : -1.75, D, en: { d, cut: st ? [[0, 'low'], [1.0, 'face'], [1.95, 'stay']] : T < 1.4 ? [[0, 'fall']] : k === 'swoon' ? [[0, 'full'], [1.1, 'fall']] : [[0, 'hero'], [.62, k === 'reach' ? 'low' : 'face'], [T - .42, 'fall']] } };
   };
   // 카메라와 주인공 사이를 가리는 이는 그 장면 동안 비켜 준다
   const hid = new Set(), pb = G.palBrain, et = G.endTick;
   LAST.show = () => { if (hid.size) { hid.forEach(r => r.visible = true); hid.clear(); } };
   LAST.hide = (f, it) => {
     const c = camera.position, dx = f.pos.x - c.x, dz = f.pos.z - c.z, L = hyp(dx, dz) || 1; if (!it) for (const o of G.items) o.g.visible = false;
-    for (const A of ACTORS) { if (A === f || A.st === 'gone' || !A.rig.group.visible) continue; const x = A.pos.x - c.x, z = A.pos.z - c.z, u = (x * dx + z * dz) / L, w = Math.abs(x * dz - z * dx) / L; if (u > -1 && u < L - .3 && w < (u < 2 ? 1.7 : 1.05)) { A.rig.group.visible = false; hid.add(A.rig.group); } }
+    for (const A of ACTORS) { if (A === f || A.st === 'gone' || !A.rig.group.visible) continue; const x = A.pos.x - c.x, z = A.pos.z - c.z, u = (x * dx + z * dz) / L, w = Math.abs(x * dz - z * dx) / L; if (u > -1 && u < L - .3 && w < (u < 2 ? 1.7 : 1.05) || G.fl_ && !A.isP && (hyp(x, z) < 3.6 || hyp(A.pos.x - f.pos.x, A.pos.z - f.pos.z) < 2.4)) { A.rig.group.visible = false; hid.add(A.rig.group); } }
   };
   // 이긴 얼굴을 크게 잡을 때, 무기를 쥔 손 뒤에 선 이는 비켜 준다: 창이 두 자루로 보이지 않게
   LAST.solo = I => {
@@ -55,7 +61,9 @@ const FALLT = { back: .44, kneel: 2.22 }, LAST = { last: [] };
     for (const A of ACTORS) { if (A === I.f || A.st === 'gone' || !A.rig.group.visible) continue; if (I.sh.has(A) || Math.abs(px(A.pos.x, A.pos.y + 1.2, A.pos.z) - X) < .34) { I.sh.add(A); A.rig.group.visible = false; hid.add(A.rig.group); } }
   };
   G.palBrain = function (f, dt) { if (this.fl_) { f.ix = f.iz = 0; f.face = null; f.next = null; return; } return pb.call(this, f, dt); };
-  G.endTick = function (raw) { const w = this.won, r = et.call(this, raw); if (!w && this.won && this.fl_) { const f = this.fl_.f; this.fl_ = null; if (f.st === 'dead' && f.t < 4) f.t = Math.max(f.t, FALLS[f.fall].d + .1); } $('#hud').classList.toggle('fl', !!this.fl_); return r; };
+  // 쓰러지는 몸 위로 병사가 밟고 지나가지 않게, 둘레를 비워 둔다
+  const clearing = (f, R = 4.2) => { const p = f.rig.rd ? f.rig.B[BN.chest].matrixWorld.elements : null, x = p ? p[12] : f.pos.x, z = p ? p[14] : f.pos.z; for (const s of G.S) { if (!s.on || s.hp <= 0) continue; const dx = s.x - x, dz = s.z - z, D = hyp(dx, dz); if (D < R && D > .01) { const k = Math.min(.12, R - D) / D; s.x += dx * k; s.z += dz * k; } } };
+  G.endTick = function (raw) { if (this.fl_) clearing(this.fl_.f); const w = this.won, r = et.call(this, raw); if (!w && this.won && this.fl_) { const f = this.fl_.f; this.fl_ = null; if (f.st === 'dead' && f.t < 4) { if (!f.rig.rd) { const R = REL[f.fall.replace('_', '')]; f.t = Math.max(f.t, R.t); f.limp(R); } f.rig.rd.done(); f.t = Math.max(f.t, 2.4); } } $('#hud').classList.toggle('fl', !!this.fl_); return r; };
 }
 
 // ── 이긴 모습: 장수마다 다르다 ──
@@ -88,7 +96,7 @@ const WIN = {}, LOSE = {};
   // 주유: 한 바퀴 돌아 칼을 등 뒤로 거두고, 손을 가슴 앞에 모은다
   win('zhouyu', { k: [[.24, { ...A0, ...NEAR, wy: -80, wp: 10, gx: -.5, gy: 0, gz: .1, lx: .44, lv: 0, lz: .16, tw: -30, ln: 3, hy: -.08, hw: 20 }], [.6, { spin: 200, wp: 20, gy: .14, lv: .14, fly: .1, tw: 0, hw: 0 }], [.95, { spin: 360, fly: 0, wy: -20, wp: 10, gx: -.4, gy: .06, gz: .34, tw: 16 }], [1.3, { wy: -164, wp: -24, gx: -.32, gy: -.3, gz: -.12, lx: .1, lv: .02, lz: .4, tw: -14, ln: 0, hy: -.03, hp: 7 }], [2.0, { hp: 9 }], [2.5, { hp: -5, hw: 12, lx: .06, lv: -.06, lz: .3 }]], tr: [.2, 1.1], f: [[.3, whoosh(1.4)], [.7, whoosh(1.7)], [1.28, clang(1.3)]], cut: [[0, 'full'], [1.1, 'hero'], [2.0, 'face']], mood: [[0, 0], [1.2, 'calm'], [2.4, 'smirk']] });
   // 감녕: 두 칼을 부딪치고 어깨에 걸친 채 쪼그려 앉는다
-  { const o = { wy: -76, wp: 40, ly: 76, lp: 40, gx: -.54, gy: .06, gz: .1, lx: .54, lv: .06, lz: .1, ln: -8, hp: -8 }, c = { wy: 34, wp: 58, ly: -34, lp: 58, gx: -.1, gy: .26, gz: .42, lx: .1, lv: .26, lz: .42, ln: 9, hp: 0 }, S2 = { wy: 164, wp: 30, gx: -.3, gy: .1, gz: .16, ly: -164, lp: 30, lx: .3, lv: .1, lz: .16 }, hit = A => { const [x, z] = A.at(.75); FX.sparks(x, A.pos.y + 1.75 * A.rig.h, z, 34, '#ffd08a', 11); AIR.lamp(x, 1.9, z, '#ffc070', 40, .35, 8); SFX.play('armor', .9 * SFX.v(A), 1); SFX.play('zing', .7 * SFX.v(A), .9); G.shake(.4); };
+  { const o = { wy: -76, wp: 40, ly: 76, lp: 40, gx: -.54, gy: .06, gz: .1, lx: .54, lv: .06, lz: .1, ln: -8, hp: -8 }, c = { wy: 34, wp: 58, ly: -34, lp: 58, gx: -.1, gy: .26, gz: .42, lx: .1, lv: .26, lz: .42, ln: 9, hp: 0 }, S2 = { wy: 164, wp: 30, gx: -.3, gy: .1, gz: .16, ly: -164, lp: 30, lx: .3, lv: .1, lz: .16 }, hit = A => { const [x, z] = A.at(.75); FX.sparks(x, A.pos.y + 1.75 * A.rig.h, z, 34, '#ffd08a', 11); AIR.lamp(x + Math.sin(A.yaw) * .5, 1.7, z + Math.cos(A.yaw) * .5, '#ffc070', 13, .3, 6); SFX.play('armor', .9 * SFX.v(A), 1); SFX.play('zing', .7 * SFX.v(A), .9); G.shake(.4); };
     win('ganning', { k: [[.28, { ...A0, ...WIDE, ...o, hy: -.06, tw: 0 }], [.44, { ...c, hy: -.13 }], [.9, { ...S2, hy: -.05, ln: -4, hp: -8 }], [1.5, { flx: .27, flz: .16, frx: -.27, frz: .02, frp: 16, hy: -.44, ln: 20, hp: -16, hw: 0 }], [2.2, { hp: -12, hw: 12, rl: 3 }], [3, { hw: 8, hp: -16 }]], f: [[.44, hit], [1.5, thud]], cut: [[0, 'up'], [.8, 'hero'], [1.9, 'face']], mood: [[0, 'grit'], [.9, 'smirk']] });
     // 전위: 두 극을 맞부딪고 팔을 벌려 포효한 뒤, 양 어깨에 걸친다
     win('dianwei', { k: [[.28, { ...A0, ...WIDE, ...o, hy: -.06, tw: 0 }], [.44, { ...c, hy: -.15 }], [.66, { ...o, hy: -.05 }], [.82, { ...c, hy: -.17 }], [1.15, { ...o, wp: 16, lp: 16, gx: -.6, lx: .6, gy: .02, lv: .02, ln: -14, hp: -20, hy: -.09 }], [1.9, { ln: -15, hp: -23 }], [2.4, { ...S2, ln: -2, hp: 4, hy: -.03 }], [3, { hp: -4, hw: 8 }]], f: [[.44, hit], [.82, hit], [1.12, thud], [2.36, thud]], cut: [[0, 'up'], [1.02, 'low'], [2.2, 'face']], mood: [[0, 'grit'], [1.1, 'roar'], [2.1, 'glare']] }); }
@@ -108,12 +116,14 @@ const WIN = {}, LOSE = {};
   win('zhangjiao', { k: [[.4, { ...A0, ...NEAR, wy: 0, wp: 80, gx: -.18, gy: -.16, gz: .32, lx: .18, lv: -.14, lz: .32, tw: 0, ln: 12, hy: -.12, hp: 16 }], [.95, { ...WIDE, wy: -70, wp: 40, gx: -.58, gy: .26, gz: .1, lx: .58, lv: .26, lz: .1, ln: -11, hy: 0, hp: -26 }], [2.1, { gy: .3, lv: .3, ln: -13, hp: -28 }], [2.7, { ...NEAR, wy: -20, wp: 80, gx: -.16, gy: -.06, gz: .34, lx: .1, lv: -.02, lz: .32, ln: 2, hp: 4, hy: -.03 }], [3.2, { hp: -4 }]], f: [[.8, A => SFX.play('charge', .7 * SFX.v(A), .8)], ...[1, 1.35, 1.7].map((t, i) => [t, A => { const a = A.yaw + 2.4 + i * .8, x = A.pos.x + Math.sin(a) * 5, z = A.pos.z + Math.cos(a) * 5; FX.bolt(x + rand(-2, 2), 15, z + rand(-2, 2), x, 0, z, .5, '#ffe07a', .32); SFX.thunder(A, .4); G.shake(.25); }])], cut: [[0, 'full'], [.8, 'low'], [2.2, 'face']], mood: [[0, 'calm'], [.9, 'roar'], [2.5, 'smirk']] });
   const et = G.endTick, up = G.update;
   LAST.win = P => { const w = WIN[P.id], s = P.L.style; if (!w || LAST.off) return 0; const m = w.m_ || (w.m_ = compile({ sp: 1, d: 30, k: w.k.map(([t, q]) => [t, q]), f: w.f, tr: w.tr }, s)); P.start(m); P.moods(...w.mood); P.rig.settle(); G.wi_ = { f: P, t: 0, d: 3.9, en: w, m }; return 1; };
-  G.endTick = function (raw) { const w = this.won, r = et.call(this, raw); if (!w && this.won) {
+  // 쓰러지는 몸 위로 병사가 밟고 지나가지 않게, 둘레를 비워 둔다
+  const clearing = (f, R = 4.2) => { const p = f.rig.rd ? f.rig.B[BN.chest].matrixWorld.elements : null, x = p ? p[12] : f.pos.x, z = p ? p[14] : f.pos.z; for (const s of G.S) { if (!s.on || s.hp <= 0) continue; const dx = s.x - x, dz = s.z - z, D = hyp(dx, dz); if (D < R && D > .01) { const k = Math.min(.12, R - D) / D; s.x += dx * k; s.z += dz * k; } } };
+  G.endTick = function (raw) { if (this.fl_) clearing(this.fl_.f); const w = this.won, r = et.call(this, raw); if (!w && this.won) {
       const P = this.P; P.yaw = P.rig.yaw; LAST.win(P);
       // 장면이 바뀌는 사이에 아군 장수를 뒤에 세워 둔다: 화면을 가로질러 뛰어오지 않게
       if (this.wi_) this.pals.forEach((f, i) => { if (f.vip || f.net || f.ride || isDead(f) || f.st === 'gone' || Math.abs((f.lv0 || 0) - (P.lv0 || 0)) > .6) return; const s = i % 2 ? -1 : 1, b = 2.4 + (i >> 1) * 1.3, x = P.pos.x + Math.cos(P.yaw) * 2.1 * s - Math.sin(P.yaw) * b, z = P.pos.z - Math.sin(P.yaw) * 2.1 * s - Math.cos(P.yaw) * b; if (hyp(x, z) > W.R - 1 || W.cols.some(c => hyp(c[0] - x, c[1] - z) < c[2] + .6) || Math.abs(W.up(x, z) - W.up(P.pos.x, P.pos.z)) > .6) return; if (f.st !== 'free') f.free(); f.pos.x = x; f.pos.z = z; f.pos.y = W.h(x, z); f.lx = x; f.lz = z; f.kx = f.kz = f.vy = 0; f.yaw = P.yaw; });
     } return r; };
-  G.update = function (raw) { const r = up.call(this, raw), I = this.wi_, F = this.fl_;
+  G.update = function (raw) { const r = up.call(this, raw), I = this.wi_, F = this.fl_; if (this.over === 1 && !this.net && this.P && this.P.st === 'dead') clearing(this.P, 3.1);
     // 쓰러지는 이를 밟고 서지 않게 물러선다
     if (F && this.P) { const P = this.P, f = F.f, dx = P.pos.x - f.pos.x, dz = P.pos.z - f.pos.z, D = hyp(dx, dz) || .01, q = 2.1 - D; if (q > 0 && !P.ride) { const k = q * Math.min(1, raw * 9) / D; P.pos.x += dx * k; P.pos.z += dz * k; } } if (I) { const P = this.P; if (!this.won || P.mv !== I.m) this.wi_ = null; else { const t = P.mt; I.en.tick && I.en.tick(P, t, Math.max(0, t - I.t), I); I.t = t; } } return r; };
   // ── 진 모습: 무릎을 꿇고, 하늘을 우러르고, 선 채로 고개를 떨구고, 손을 뻗고, 주저앉는다 ──
@@ -133,7 +143,7 @@ const WIN = {}, LOSE = {};
     // 옆으로 주저앉아 땅을 짚는다
     sink: s => [[.1, ht], [.5, { ...K2, hz: 0, hy: -.44, ln: 10, rl: 0, tw: 10, hp: 14, ...HG[s] }], [.95, { hy: -.56, rl: 9, ln: 12, tw: 16, hp: 20, lx: .42, lv: -.5, lz: .16, flx: .3, frx: .02 }], [1.4, { hp: -4, ln: 7 }], [1.95, { hp: 26, ln: 15, hw: -10 }]]
   };
-  const OFL = { guanyu: 'stand', dianwei: 'stand', xuchu: 'stand', zhangliao: 'stand', lubu: 'sky', zhangfei: 'sky', machao: 'sky', zhangjiao: 'sky', zhuge: 'sky', liubei: 'knees', jiangwei: 'knees', caocao: 'knees', ganning: 'reach', xiahou: 'reach', huangzhong: 'clutch', zhouyu: 'clutch', lvmeng: 'clutch', simayi: 'clutch', diaochan: 'sink', sun: 'sink' };
+  const OFL = { guanyu: 'stand', dianwei: 'stand', xuchu: 'stand', zhangliao: 'stand', lubu: 'sky', zhangfei: 'sky', machao: 'sky', zhangjiao: 'sky', zhuge: 'sky', liubei: 'knees', jiangwei: 'knees', caocao: 'knees', ganning: 'sky', xiahou: 'reach', huangzhong: 'clutch', zhouyu: 'clutch', lvmeng: 'clutch', simayi: 'clutch', diaochan: 'sink', sun: 'sink' };
   const LM = { sky: [[0, 'grit'], [.7, 'roar', .9], [1.6, 'sad']], reach: [[0, 'grit'], [.8, 'roar', .5], [1.5, 'sad']], sink: [[0, 'grit'], [.6, 'sad']], knees: [[0, 'grit'], [.7, 'sad']], stand: [[0, 'grit'], [1.4, 'sad']], clutch: [[0, 'grit'], [1.4, 'sad']] };
   const di = Actor.prototype.die;
   Actor.prototype.die = function (dir, o) {
