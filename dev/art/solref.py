@@ -24,8 +24,8 @@ if __name__=='__main__':
     for kit in KIT:
         sh=np.full((2048,2048,3),150,np.float32)
         for row,k in enumerate(('sword','heavy')):
-            P,N,UV,I,o=load(root,k);tex=tint(cv2.imread(f'{root}/m/{o["m"]}.webp'),kit)
-            if k=='sword':raw=cv2.imread(f'{root}/m/solA.webp').astype(np.float32);tex[:,1024:]=raw[:,1024:]
+            P,N,UV,I,o=load(root,k);tex=tint(cv2.imread(f'{root}/dev/tex/{o["m"]}.webp'),kit)
+            if k=='sword':raw=cv2.imread(f'{root}/dev/tex/solA.webp').astype(np.float32);tex[:,1024:]=raw[:,1024:]
             X=boxes(P[np.unique(I)])
             for v,(r,f) in VIEW.items():
                 xy=np.stack([P@np.array(r)*S+X[v],row*CH+CH-32-P[:,1]*S],-1);zb,ti,bc=raster(xy,P@np.array(f),I,2048,2048);m=ti>=0;n=interp(ti,bc,I,N);c=sample(tex.astype(np.float32),interp(ti,bc,I,UV))*(.8+.35*np.clip(n@np.array(f),0,1))[...,None]*(1.15 if k=='sword' else 1.3);sh[m]=c[m]

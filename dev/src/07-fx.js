@@ -38,7 +38,7 @@ const Parts = (() => {
     void main(){float r=length(q),a=0.;vec4 o;float n=texture2D(nz,q*.18+sd*3.7+vec2(0.,ag*.25)).r;
     if(ty>7.5||fon>.5&&(ty>.5&&ty<2.5||ty>6.5)){
      if(ty>1.5&&ty<2.5||ty>10.5){vec4 k=film(32.,16.,ty>10.5?ag*15.:2.6+ag*12.4);vec3 f=k.rgb/max(k.a,.02);float l=max(f.r,max(f.g,f.b)),w=smoothstep(.05,.3,col.r-col.b);f=mix(col*l*l*1.5+vec3(1.)*pow(l,7.)*.8,f*f*vec3(1.25,1.15,1.)*(.55+.6*max(col.r,.6)),w);float e=(1.-ag*ag)*k.a*smoothstep(0.,.08,ag);o=vec4(f*e*(ty>10.5?1.35:1.),e*.55);}
-     else if(ty<1.5||ty>6.5&&ty<7.5){vec4 k=film(16.,16.,3.+ag*12.);float l=sqrt(dot(k.rgb,vec3(.3,.59,.11))/max(k.a,.02));a=k.a*(ty<1.5?.66:.5)*(1.-ag*.75)*smoothstep(0.,.07,ag);o=vec4(col*mix(.75,2.5,smoothstep(.34,.76,l))*a,a);}
+     else if(ty<1.5||ty>6.5&&ty<7.5){vec4 k=film(16.,16.,3.+ag*12.);float l=sqrt(dot(k.rgb,vec3(.3,.59,.11))/max(k.a,.02));a=k.a*(ty<1.5?.5:.46)*(1.-ag*.75)*smoothstep(0.,.07,ag);o=vec4(col*mix(.75,2.5,smoothstep(.34,.76,l))*a,a);}
      else if(ty<8.5){vec4 k=film(48.,8.,pow(ag,.7)*7.);float an=atan(q.y,q.x)*.1591549,h=texture2D(nz,vec2(an*3.+sd,sd*5.)).r;float e=max(smoothstep(.5,.66,h),smoothstep(.34,.0,r));vec3 f=k.rgb;float l=max(f.r,max(f.g,f.b));o=vec4((mix(f,col*l,.55)*1.5+vec3(l*l*l)*.6)*e*(1.-ag*ag),0.);}
      else if(ty<9.5){vec4 k=film(0.,16.,pow(ag,.55)*15.);float l=sqrt(dot(k.rgb,vec3(.3,.59,.11))/max(k.a,.02));a=k.a*.85*(1.-smoothstep(.35,1.,ag));o=vec4(col*mix(.7,2.5,smoothstep(.3,.74,l))*a,a);}
      else{vec4 k=film(56.,8.,pow(ag,.6)*7.);float l=sqrt(dot(k.rgb,vec3(.3,.59,.11))/max(k.a,.02));a=k.a*(1.-smoothstep(.45,1.,ag))*.95*smoothstep(-.98,-.72,q.y);o=vec4(col*mix(.55,3.,smoothstep(.1,.62,l))*a,a);}

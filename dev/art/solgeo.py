@@ -3,7 +3,7 @@ import json,base64,numpy as np,cv2
 D=None
 def load(root,k):
     global D
-    D=D or json.load(open(root+'/m/sol.json'));o=D[k];g=lambda s,t:np.frombuffer(base64.b64decode(o[s]),t)
+    D=D or json.load(open(root+'/dev/tex/sol.json'));o=D[k];g=lambda s,t:np.frombuffer(base64.b64decode(o[s]),t)
     P=g('p',np.int16).astype(np.float64).reshape(-1,3)/32767*4;N=g('nr',np.int8).astype(np.float64).reshape(-1,3)/127;UV=g('uv',np.uint16).reshape(-1,2)/65535.;T=g('T',np.uint8).reshape(-1,3)
     I=g('i',np.uint16).reshape(-1,3).astype(int);w=T[:,0]>127;return P,N,UV,I[~w[I].any(1)],o
 def raster(xy,z,I,W,H):

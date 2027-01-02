@@ -24,9 +24,9 @@ const getJ = async u => { for (let i = 0; ; i++) try { return JSON.parse(await (
 // 처음 한 번: 장수·병사·전장을 모두 받아야 시작할 수 있다. 음악과 이야기 그림은 그 뒤에 조용히 받는다
 const BULK = {
   // 처음에는 첫 화면과 고른 장수, 땅·풀·소리처럼 어느 싸움에나 쓰는 것만 받고 시작한다. 나머지 장수는 뒤에서 이어 받고, 싸움에 나올 장수는 그 싸움이 열리기 전에 모두 갖춘다
-  get need() { const h = (HEROES[store.get('hero', 'zhaoyun')] || HEROES.zhaoyun).model, m = new RegExp(`^m/(h_)?${h}(_n|_m)?\\.`); return Object.keys(FP).filter(u => m.test(u) || /^m\/sol/.test(u) || /^b\/(g_dirt|sky_changban|t_|th_|flora|mount|fx)/.test(u) || /^a\/(hit|sfx|fx|v_gr)\./.test(u)); },
+  get need() { const h = (HEROES[store.get('hero', 'zhaoyun')] || HEROES.zhaoyun).model, m = new RegExp(`^m/(h_)?${h}(_n|_m)?\\.`); return Object.keys(FP).filter(u => m.test(u) || /^m\/p_sol/.test(u) || /^b\/(p_(dirt|t|sky)\.|th_|flora|mount|fx)/.test(u) || /^a\/(hit|sfx|fx|v_gr)\./.test(u)); },
   // 뒤에서 받는 차례: 고를 수 있는 장수 → 적장과 병사 옷 → 땅과 하늘 → 소리·이야기 그림 → 이야기 영상
-  rank: u => /_2\.webp$|^b\/v_/.test(u) ? 5 : u[0] === 'm' ? (k => HORDER.some(h => HEROES[h].model === k) ? 0 : 1)(u.slice(2).replace(/^h_/, '').split(/[_.]/)[0]) : /^b\/(g_|sky_)/.test(u) ? 2 : 4, ok: false, bad: 0, left: 0,
+  rank: u => /_2\.webp$|^b\/v_/.test(u) ? 5 : u[0] === 'm' ? (k => HORDER.some(h => HEROES[h].model === k) ? 0 : 1)(u.slice(2).replace(/^h_/, '').split(/[_.]/)[0]) : /^b\/p_/.test(u) ? 2 : 4, ok: false, bad: 0, left: 0,
   async run(show) {
     this.bad = 0; await STORE.open(); const size = u => FP[u][1], N = this.need, all = N.reduce((s, u) => s + size(u), 0), L = N.filter(u => !STORE.has(u)); let got = all - L.reduce((s, u) => s + size(u), 0); const first = got; show(got, all, first); let i = 0, bad = 0;
     await Promise.all(Array.from({ length: 8 }, async () => { while (i < L.length) { const u = L[i++]; try { await STORE.get(u); got += size(u); show(got, all, first); } catch (e) { bad++; } } }));

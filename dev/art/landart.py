@@ -12,11 +12,11 @@ def tile(a,o=300):
     return a
 import subprocess,io
 for k,con,ns in(('dirt',1.0,2.6),('grass',.95,2.4),('loess',1.1,2.4)):
-    old=np.asarray(Image.open(io.BytesIO(subprocess.run(['git','-C',R,'show',f'd311af2:b/g_{k}.webp'],capture_output=True).stdout or open(f'{R}/b/g_{k}.webp','rb').read())).convert('RGB')).astype(np.float32)/255;m0=(old**2.2).mean((0,1))
+    old=np.asarray(Image.open(io.BytesIO(subprocess.run(['git','-C',R,'show',f'd311af2:b/g_{k}.webp'],capture_output=True).stdout or open(f'{R}/dev/tex/g_{k}.webp','rb').read())).convert('RGB')).astype(np.float32)/255;m0=(old**2.2).mean((0,1))
     a=cv2.imread(f'{G}/{k}.png')[...,::-1].astype(np.float32)/255;L=a**2.2;low=cv2.GaussianBlur(L,(0,0),190);L=L/np.maximum(low,.02);L=tile(L);L=cv2.resize(L,(1024,1024),interpolation=cv2.INTER_AREA);L/=L.mean((0,1));L=np.clip(L,.06,3.6)**con;L/=L.mean((0,1))
-    lu=L@np.array([.3,.59,.11],np.float32);c=np.clip(L*m0*1.08,0,1)**(1/2.2);Image.fromarray((c*255+.5).astype(np.uint8)).save(f'{R}/b/g_{k}.webp',quality=84,method=6)
-    h=wbl(lu,1.0)*.3+wbl(lu,2.5)*.35+wbl(lu,7.)*.35;h=(h-h.mean())/h.std();h=np.clip(h*.18+.5,0,1);gx=(np.roll(h,-1,1)-np.roll(h,1,1))*ns;gy=(np.roll(h,-1,0)-np.roll(h,1,0))*ns;nz=np.ones_like(gx)*.5;l=np.sqrt(gx*gx+gy*gy+nz*nz);n=np.dstack([.5-.5*gx/l,.5+.5*gy/l,.5+.5*nz/l]);Image.fromarray((n*255+.5).clip(0,255).astype(np.uint8)).save(f'{R}/b/g_{k}_n.webp',quality=84,method=6)
-    print(k,m0.round(3),[os.path.getsize(f'{R}/b/g_{k}{s}.webp')//1024 for s in('','_n')],'KB')
+    lu=L@np.array([.3,.59,.11],np.float32);c=np.clip(L*m0*1.08,0,1)**(1/2.2);Image.fromarray((c*255+.5).astype(np.uint8)).save(f'{R}/dev/tex/g_{k}.webp',quality=84,method=6)
+    h=wbl(lu,1.0)*.3+wbl(lu,2.5)*.35+wbl(lu,7.)*.35;h=(h-h.mean())/h.std();h=np.clip(h*.18+.5,0,1);gx=(np.roll(h,-1,1)-np.roll(h,1,1))*ns;gy=(np.roll(h,-1,0)-np.roll(h,1,0))*ns;nz=np.ones_like(gx)*.5;l=np.sqrt(gx*gx+gy*gy+nz*nz);n=np.dstack([.5-.5*gx/l,.5+.5*gy/l,.5+.5*nz/l]);Image.fromarray((n*255+.5).clip(0,255).astype(np.uint8)).save(f'{R}/dev/tex/g_{k}_n.webp',quality=84,method=6)
+    print(k,m0.round(3),[os.path.getsize(f'{R}/dev/tex/g_{k}{s}.webp')//1024 for s in('','_n')],'KB')
 def key(p):
     c=cv2.imread(p)[...,::-1].astype(np.float32)/255;bg=np.median(c[:60].reshape(-1,3),0);d=c[...,1]-np.maximum(c[...,0],c[...,2]);B=bg[1]-max(bg[0],bg[2]);a=1-np.clip(d/B,0,1);a=np.clip((a-.16)/.66,0,1);F=np.clip((c-(1-a[...,None])*bg)/np.maximum(a,.08)[...,None],0,1);F[...,1]=np.minimum(F[...,1],np.maximum(F[...,0],F[...,2])*1.02);return F,a
 A=np.zeros((1024,2048,4),np.float32);out=[]

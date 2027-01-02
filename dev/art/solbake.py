@@ -11,7 +11,7 @@ pre={}
 for row,k in enumerate(('sword','heavy')):
     P,N,UV,I,o=load(root,k);W=T*2 if k=='sword' else T
     if k=='sword':I=I[(UV[I][...,0]<.5).all(1)]
-    zb,ti,bc=raster(UV*np.array([W,T]),np.zeros(len(P)),I,T,T);p=interp(ti,bc,I,P);n=interp(ti,bc,I,N);n/=np.maximum(1e-6,np.linalg.norm(n,axis=-1,keepdims=True));X=boxes(P[np.unique(load(root,k)[3])]);V={};J=load(root,k)[3];g0=regions(cv2.imread(f'{root}/m/{o["m"]}.webp')[:,:T]);g1=np.stack([bl(g0==i,1.5) for i in range(4)],-1)*.11
+    zb,ti,bc=raster(UV*np.array([W,T]),np.zeros(len(P)),I,T,T);p=interp(ti,bc,I,P);n=interp(ti,bc,I,N);n/=np.maximum(1e-6,np.linalg.norm(n,axis=-1,keepdims=True));X=boxes(P[np.unique(load(root,k)[3])]);V={};J=load(root,k)[3];g0=regions(cv2.imread(f'{root}/dev/tex/{o["m"]}.webp')[:,:T]);g1=np.stack([bl(g0==i,1.5) for i in range(4)],-1)*.11
     for v,(r,f) in VIEW.items():
         xy=np.stack([P@np.array(r)*S+X[v],row*CH+CH-32-P[:,1]*S],-1);z,t,_=raster(xy,P@np.array(f),J,2048,2048);V[v]=(np.array(r),np.array(f),X[v],z,t>=0)
     pre[k]=(row,ti>=0,p,n,V,g1);print(k,'그림판 채움 %.2f'%(ti>=0).mean(),flush=True)
